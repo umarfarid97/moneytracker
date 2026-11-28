@@ -134,7 +134,7 @@ describe('loans', () => {
       }),
     ]);
     expect(screen.getByTestId('loan-line').props.children).toBe('RM 10,000.00 left · 50 payments left · done November 2030');
-    expect(screen.getByText('Due in 4 days · Wed 28 Oct')).toBeTruthy();
+    expect(screen.getByText('Due in 4 days')).toBeTruthy();
     expect(screen.getByTestId('loans-owed').props.children).toBe('Still owed on loans RM 10,000.00');
   });
 

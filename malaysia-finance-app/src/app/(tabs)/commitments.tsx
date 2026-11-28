@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
-  applyBillChange, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, payMode, type BillState, type BillStatus,
+  applyBillChange, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
 import { nextScheduledDue } from '@/domain/commitments';
-import { addDays, dayMonth, longDate, monthLabel, shortDate } from '@/domain/dates';
+import { addDays, dayMonth, longDate, monthLabel } from '@/domain/dates';
 import {
   activeMonthly, instalmentNumber, loanBalance, loanProgress, nextPayment, totalOwed, type LoanProgress,
 } from '@/domain/loanTracker';
@@ -64,7 +64,9 @@ function loanLine(p: LoanProgress): string {
   return parts.join(' · ');
 }
 
-function statusLabel(s: BillStatus, paidDate: string | null, payableDate: string | null): string {
+const DUE_SOON_DAYS = 7;
+
+function statusLabel(s: BillStatus, paidDate: string | null): string {
   switch (s.state) {
     case 'due':
       return t('commitments.dueToday');
@@ -75,11 +77,9 @@ function statusLabel(s: BillStatus, paidDate: string | null, payableDate: string
     case 'ended':
       return t('commitments.ended');
     case 'paid':
-      const month = shortMonthName(Number(paidDate?.slice(5, 7) ?? s.dueDate.slice(5, 7)));
-      return payableDate === null
-        ? t('commitments.paidMonth', { month })
-        : t('commitments.paidNext', { month, date: dayMonth(payableDate) });
-    default:
+      return t('commitments.paidMonth', { month: shortMonthName(Number((paidDate ?? s.dueDate).slice(5, 7))) });
+    case 'upcoming':
+      if (s.days > DUE_SOON_DAYS) return t('commitments.dueOn', { date: dayMonth(s.dueDate) });
       return s.days === 1 ? t('commitments.dueTomorrow') : t('commitments.dueIn', { days: s.days });
   }
 }
@@ -91,7 +91,6 @@ export default function Commitments() {
   const { c, scheme } = useTheme();
   const today = useToday();
   const { payBill, profile } = useData();
-  const startDay = profile.budgetStartDay;
   const { data, add, update, remove } = useCommitments();
   const { data: expenses, remove: removeExpense } = useExpenses();
   const [showPending, setShowPending] = useShowPending();
@@ -155,10 +154,17 @@ export default function Commitments() {
   const closeActions = () => setActionId(null);
 
   const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
-    const label = statusLabel(status, paidDate, payableDate);
+    const label = loan?.paidOff ? t('loans.paidOff') : statusLabel(status, paidDate);
     const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
-    const mode = payMode({ commitment: item, status, today, startDay });
-    const late = status.state === 'overdue';
+    const overdue = status.state === 'overdue';
+    const dueToday = status.state === 'due';
+    const dueSoon = status.state === 'upcoming' && status.days <= DUE_SOON_DAYS;
+    const paid = status.state === 'paid' || loan?.paidOff;
+    const badgeColor = overdue ? c.negative : c.warning;
+    const urgent = overdue || dueToday || dueSoon;
+    const dateDetail = status.state === 'paid' && payableDate !== null
+      ? t('commitments.paidNext', { date: dayMonth(payableDate) })
+      : overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
     return (
       <PressableScale
         accessibilityRole="button"
@@ -167,14 +173,15 @@ export default function Commitments() {
         style={[{
           backgroundColor: c.surface,
           borderRadius: radius.control + 2,
-          paddingHorizontal: 14,
+          borderLeftWidth: overdue ? 3 : 0,
+          borderLeftColor: c.negative,
+          paddingHorizontal: 12,
           paddingVertical: 12,
           minHeight: 68,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
-          opacity: item.active ? 1 : 0.6,
+          gap: 8,
         }, elevation(scheme)]}
       >
         {brandOf(item) ? (
@@ -186,13 +193,15 @@ export default function Commitments() {
           <AppText testID="commitment-name" variant="bodyStrong" numberOfLines={1}>
             {item.name}
           </AppText>
-          <AppText variant="small" tone={late ? 'negative' : 'muted'}>
-            {loan?.paidOff
-              ? t('loans.paidOff')
-              : item.variable
-                ? `${label} · ${t('commitments.varies')}`
-                : `${label}${loan && status.state !== 'paid' ? ` · ${shortDate(status.dueDate)}` : ''}`}
-          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
+            <View style={urgent ? { backgroundColor: `${badgeColor}${dueSoon ? '14' : '2B'}`, borderRadius: radius.pill, paddingHorizontal: 7 } : { flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {paid ? <Ionicons name="checkmark-circle" size={14} color={c.positive} accessible={false} /> : null}
+              <AppText variant={urgent || paid ? 'smallStrong' : 'small'} tone={urgent || paid ? 'text' : 'muted'}>
+                {label}
+              </AppText>
+            </View>
+            {dateDetail !== null ? <AppText variant="small" tone="muted">{dateDetail}</AppText> : null}
+          </View>
           {item.startsOn !== null && item.startsOn > today ? (
             <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
           ) : null}
@@ -211,17 +220,9 @@ export default function Commitments() {
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <AppText variant="bodyStrong">
-            {lastPaid !== null ? t('commitments.lastPaidAmount', { amount: formatRM(lastPaid) }) : item.variable ? `~${formatRM(item.amount)}` : formatRM(item.amount)}
+            {item.variable && lastPaid === null ? `~${formatRM(item.amount)}` : formatRM(lastPaid ?? item.amount)}
           </AppText>
-          {mode === 'wait' ? (
-            <AppText variant="small" tone="muted">
-              {t(item.startsOn !== null && item.startsOn > today ? 'commitments.startsOn' : 'commitments.dueOn', { date: shortDate(status.dueDate) })}
-            </AppText>
-          ) : (
-            <AppText variant="small" tone="muted">
-              {t(`commitments.kind.${item.kind}`)}
-            </AppText>
-          )}
+          {lastPaid !== null ? <AppText variant="small" tone="muted">{t('commitments.lastPaidLabel')}</AppText> : null}
         </View>
         <Ionicons name="chevron-forward" size={16} color={c.muted} />
       </PressableScale>
@@ -357,7 +358,7 @@ export default function Commitments() {
         suggested={pay.bill ? nextPayment(pay.bill, loanBalance(pay.bill, expenses)) : null}
         dueDate={pay.dueDate}
         today={today}
-        startDay={startDay}
+        startDay={profile.budgetStartDay}
         onClose={closePay}
         onConfirm={async (amount, date, paymentMethodId) => {
           if (!pay.bill) return;

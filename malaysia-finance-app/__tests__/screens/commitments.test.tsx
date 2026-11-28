@@ -37,7 +37,7 @@ describe('Commitments screen', () => {
     await waitFor(() => expect(screen.getByText('Astro')).toBeTruthy());
     expect(screen.getByText('Due today')).toBeTruthy();
     expect(screen.getByText('Due tomorrow')).toBeTruthy();
-    expect(screen.getByText('Due in 8 days')).toBeTruthy();
+    expect(screen.getByText('Due 1 Nov')).toBeTruthy();
     expect(screen.getByTestId('commitments-total').props.children).toBe('RM 1,439.00');
     const names = screen.getAllByTestId('commitment-name').map((n) => n.props.children);
     expect(names).toEqual(['Rumah', 'Astro', 'Gym']);
@@ -89,7 +89,7 @@ describe('Commitments screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
-    expect(screen.getByText('Due in 19 days')).toBeTruthy();
+    expect(screen.getByText('Due 12 Nov')).toBeTruthy();
     const row = await db.get<{ name: string; amount: number; day_of_month: number; kind: string }>(
       'SELECT name, amount, day_of_month, kind FROM commitments',
     );
