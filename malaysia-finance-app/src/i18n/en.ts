@@ -104,7 +104,6 @@ export const en = {
   'commitments.paused': 'Paused',
   'commitments.overdue': '{days} days overdue',
   'commitments.overdue1': '1 day overdue',
-  'commitments.paidNext': 'Next due {date}',
   'commitments.paidMonth': '{month} paid',
   'commitments.changeSettings': 'Change settings',
   'commitments.paymentOpens': 'You can record a payment from {date}.',

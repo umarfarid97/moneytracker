@@ -104,7 +104,6 @@ export const ms: Record<StringKey, string> = {
   'commitments.paused': 'Dijeda',
   'commitments.overdue': 'Lewat {days} hari',
   'commitments.overdue1': 'Lewat 1 hari',
-  'commitments.paidNext': 'Seterusnya {date}',
   'commitments.paidMonth': '{month} dibayar',
   'commitments.changeSettings': 'Ubah tetapan',
   'commitments.paymentOpens': 'Anda boleh merekod bayaran mulai {date}.',

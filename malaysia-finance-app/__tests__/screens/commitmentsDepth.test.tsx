@@ -41,7 +41,7 @@ describe('Bills: status', () => {
     expect(screen.getByText('Due in 6 days')).toBeTruthy();
     expect(screen.getByText('Paused')).toBeTruthy();
     expect(screen.getByText('Oct paid')).toBeTruthy();
-    expect(screen.getByText('Next due 2 Nov')).toBeTruthy();
+    expect(screen.queryByText('Next due 2 Nov')).toBeNull();
     expect(screen.getByText('Due 20 Oct')).toBeTruthy();
     expect(screen.queryByText('Needs attention')).toBeNull();
     const names = screen.getAllByTestId('commitment-name').map((n) => n.props.children);
@@ -68,7 +68,7 @@ describe('Bills: mark paid', () => {
     expect(screen.getByLabelText('Amount').props.value).toBe('300.00');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '312.50');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
-    await waitFor(() => expect(screen.getByText(/^Next due /)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Oct paid')).toBeTruthy());
     expect(await billSpending(db)).toEqual([
       { amount: 31250, date: '2026-10-24', due_date: '2026-10-24', category_id: 3, payment_method_id: 3, relief_id: 'life-insurance', note: 'Insurance' },
     ]);
@@ -141,7 +141,7 @@ describe('Bills: mark paid', () => {
     expect(screen.getByText(/Due .*5 Nov · Paid .*24 Oct/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Nov paid')).toBeTruthy());
-    expect(screen.getByText('Next due 5 Dec')).toBeTruthy();
+    expect(screen.queryByText('Next due 5 Dec')).toBeNull();
     expect((await billSpending(db))[0]).toMatchObject({ date: '2026-10-24', due_date: '2026-11-05' });
   });
 
@@ -207,7 +207,10 @@ describe('Bills: sheet fields', () => {
     expect(screen.getAllByText('Bill date 24 Oct')).toHaveLength(2);
     expect(screen.getByText('Due 5 Nov · Paid 24 Oct')).toBeTruthy();
     expect(screen.getByText('This payment will count in October 2026 Spending and mark the bill due in November 2026 as paid.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Confirm paid' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
+    await waitFor(() => expect(screen.getByText('Nov paid')).toBeTruthy());
+    expect(screen.getByText('Next bill date 24 Nov')).toBeTruthy();
+    expect(screen.queryByText(/^Next due /)).toBeNull();
   });
 
   test('a new bill saves category, payment method, relief tag, automatic recording and its start date', async () => {
@@ -261,7 +264,7 @@ describe('Bills: automatic recording', () => {
     );
     await waitFor(async () => expect((await billSpending(db)).length).toBe(3));
     expect((await billSpending(db)).map((r) => r.due_date)).toEqual(['2026-08-05', '2026-09-05', '2026-10-05']);
-    await waitFor(() => expect(screen.getByText(/^Next due /)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Oct paid')).toBeTruthy());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect((await billSpending(db)).length).toBe(3);
   });

@@ -167,9 +167,7 @@ export default function Commitments() {
     const billDate = payableDate === null ? null : billDateForDueDate(item, payableDate);
     const badgeColor = overdue ? c.negative : c.warning;
     const urgent = overdue || dueToday || dueSoon;
-    const dateDetail = status.state === 'paid' && payableDate !== null
-      ? t('commitments.paidNext', { date: dayMonth(payableDate) })
-      : overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
+    const dateDetail = overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
     return (
       <PressableScale
         accessibilityRole="button"
