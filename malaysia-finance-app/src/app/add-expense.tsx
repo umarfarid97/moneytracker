@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { addDays, isValidDate } from '@/domain/dates';
@@ -33,6 +33,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { ReceiptField } from '@/ui/ReceiptField';
 import { ReliefPicker } from '@/ui/ReliefPicker';
 import { Screen } from '@/ui/Screen';
+import { Sheet } from '@/ui/Sheet';
 import { categoryLook, fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
@@ -51,7 +52,7 @@ export default function AddExpense() {
   const existing = editingId !== null ? expenses.find((e) => e.id === editingId) : undefined;
 
   const [amountText, setAmountText] = useState('');
-  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [openPicker, setOpenPicker] = useState<'category' | 'method' | null>(null);
   const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 1);
   const [methodId, setMethodId] = useState<number | null>(editingId === null ? (methods[0]?.id ?? null) : null);
   const [date, setDate] = useState(today);
@@ -123,7 +124,7 @@ export default function AddExpense() {
     // The amount comes first now: keep one that was already typed.
     if (amountText.trim() === '') setAmountText(senToInput(r.amount));
     setCategoryId(r.categoryId);
-    setCategoryOpen(false);
+    setOpenPicker(null);
     setMethodId(r.paymentMethodId);
     setReliefId(r.reliefId);
     setClaimText(r.reliefAmount !== null ? senToInput(r.reliefAmount) : '');
@@ -211,7 +212,6 @@ export default function AddExpense() {
     fontFamily: fontFamily.medium,
     fontSize: 16,
   } as const;
-  const row = { flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 8 : 6 } as const;
   const scrollRow = { flexDirection: 'row', gap: 6, paddingRight: 16 } as const;
   const label = (text: string) => <AppText variant="eyebrow" tone="muted">{text}</AppText>;
 
@@ -226,63 +226,79 @@ export default function AddExpense() {
     />
   );
 
-  const categoryField = (
+  const selectedMethod = methods.find((method) => method.id === methodId);
+  const picker = (
+    kind: 'category' | 'method',
+    title: string,
+    value: string,
+    icon: ReactNode,
+    options: { id: number; label: string; icon: ReactNode; selected: boolean; select: () => void }[],
+  ) => (
     <View style={{ gap: wide ? 10 : 4 }}>
-      {label(t('common.category'))}
+      {label(title)}
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={t('common.category')}
-        accessibilityValue={{ text: categoryName }}
-        accessibilityState={{ expanded: categoryOpen }}
-        onPress={() => setCategoryOpen((open) => !open)}
+        accessibilityLabel={title}
+        accessibilityValue={{ text: value }}
+        accessibilityState={{ expanded: openPicker === kind }}
+        onPress={() => setOpenPicker(kind)}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: c.ground, borderRadius: radius.control }}
       >
-        {selectedCategoryLook ? <Ionicons name={selectedCategoryLook.icon} color={selectedCategoryLook.color} size={18} /> : null}
-        <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{categoryName || t('common.category')}</AppText>
-        <Ionicons name={categoryOpen ? 'chevron-up' : 'chevron-down'} color={c.muted} size={16} />
+        {icon}
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{value || title}</AppText>
+        <Ionicons name="chevron-down" color={c.muted} size={16} />
       </PressableScale>
-      {categoryOpen ? (
-        <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-          {categories.map((cat) => {
-            const look = categoryLook(cat.name, cat.icon);
-            const selected = cat.id === categoryId;
-            return (
-              <PressableScale
-                key={cat.id}
-                accessibilityRole="button"
-                accessibilityLabel={cat.name}
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setCategoryId(cat.id);
-                  setCategoryOpen(false);
-                }}
-                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: selected ? c.accentSoft : c.surface }}
-              >
-                <Ionicons name={look.icon} color={look.color} size={18} />
-                <AppText variant="body" style={{ flex: 1 }}>{cat.name}</AppText>
-                {selected ? <Ionicons name="checkmark" color={c.accent} size={18} /> : null}
-              </PressableScale>
-            );
-          })}
-        </ScrollView>
-      ) : null}
+      <Sheet title={title} visible={openPicker === kind} onClose={() => setOpenPicker(null)}>
+        <View style={{ gap: 4 }}>
+          {options.map((option) => (
+            <PressableScale
+              key={option.id}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected: option.selected }}
+              onPress={() => {
+                option.select();
+                setOpenPicker(null);
+              }}
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: option.selected ? c.accentSoft : c.surface }}
+            >
+              {option.icon}
+              <AppText variant="body" style={{ flex: 1 }}>{option.label}</AppText>
+              {option.selected ? <Ionicons name="checkmark" color={c.accent} size={18} /> : null}
+            </PressableScale>
+          ))}
+        </View>
+      </Sheet>
     </View>
   );
-
-  const methodChips = methods.map((m) => (
-    <Chip compact={!wide} key={m.id} label={methodLabel(m.name)} leading={<MethodBadge name={m.name} kind={m.kind} size={wide ? 22 : 20} color={m.id === methodId ? c.onAccent : c.text} />} selected={m.id === methodId} onPress={() => setMethodId(m.id)} />
-  ));
-  const methodField = (
-    <View style={{ gap: wide ? 10 : 4 }}>
-      {label(t('method.field'))}
-      {wide ? (
-        <View style={row}>{methodChips}</View>
-      ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={scrollRow} keyboardShouldPersistTaps="handled">
-          {methodChips}
-        </ScrollView>
-      )}
-    </View>
+  const categoryField = picker(
+    'category',
+    t('common.category'),
+    categoryName,
+    selectedCategoryLook ? <Ionicons name={selectedCategoryLook.icon} color={selectedCategoryLook.color} size={18} /> : null,
+    categories.map((cat) => {
+      const look = categoryLook(cat.name, cat.icon);
+      return {
+        id: cat.id,
+        label: cat.name,
+        icon: <Ionicons name={look.icon} color={look.color} size={18} />,
+        selected: cat.id === categoryId,
+        select: () => setCategoryId(cat.id),
+      };
+    }),
+  );
+  const methodField = picker(
+    'method',
+    t('method.field'),
+    selectedMethod ? methodLabel(selectedMethod.name) : t('methods.noMethod'),
+    selectedMethod ? <MethodBadge name={selectedMethod.name} kind={selectedMethod.kind} size={20} color={c.text} /> : null,
+    methods.map((method) => ({
+      id: method.id,
+      label: methodLabel(method.name),
+      icon: <MethodBadge name={method.name} kind={method.kind} size={20} color={c.text} />,
+      selected: method.id === methodId,
+      select: () => setMethodId(method.id),
+    })),
   );
 
   const dateField = (

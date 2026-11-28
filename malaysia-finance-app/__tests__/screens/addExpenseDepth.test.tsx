@@ -34,10 +34,13 @@ describe('AddExpense (payment method)', () => {
   test('defaults to Cash and saves the chosen method', async () => {
     const db = await freshDb();
     await ready(db);
+    expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'Cash' });
+    expect(screen.queryByRole('button', { name: 'Cash' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Paid with' }));
     expect(screen.getByRole('button', { name: 'Cash' })).toBeSelected();
     await fireEvent.changeText(screen.getByLabelText('Amount'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Credit card' }));
-    expect(screen.getByRole('button', { name: 'Credit card' })).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'Credit card' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect((await saved(db))!.payment_method_id).toBe(3);
@@ -121,7 +124,7 @@ describe('AddExpense (tax relief tag)', () => {
     await renderWithData(db, <AddExpense />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByLabelText('Amount').props.value).toBe('200.00'));
-    expect(screen.getByRole('button', { name: 'Credit card' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'Credit card' });
     expect(screen.getByLabelText('Claimable amount (optional)').props.value).toBe('40.00');
     expect(screen.getAllByText(LIFESTYLE).length).toBeGreaterThan(0);
   });
@@ -136,7 +139,7 @@ describe('AddExpense (recent)', () => {
     expect(screen.getByLabelText('Amount').props.value).toBe('3.50');
     expect(screen.getByLabelText('Note').props.value).toBe('Teh tarik');
     expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Transport' });
-    expect(screen.getByRole('button', { name: 'E-wallet' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'E-wallet' });
     expect(screen.getAllByText(LIFESTYLE).length).toBeGreaterThan(0);
   });
 
@@ -171,7 +174,7 @@ describe('AddExpense (note suggestions)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Recent: Teh tarik' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('4.20');
     expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Transport' });
-    expect(screen.getByRole('button', { name: 'E-wallet' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'E-wallet' });
     expect(screen.queryByRole('button', { name: 'Recent: Teh tarik' })).toBeNull(); // chosen, so no longer offered
   });
 });
