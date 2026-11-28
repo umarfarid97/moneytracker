@@ -204,7 +204,7 @@ export const ms: Record<StringKey, string> = {
   'receipt.unsupported': 'Jenis fail itu tidak boleh dijadikan resit. Gunakan gambar, fail PDF, Word atau Excel.',
   'receipt.attached': 'Resit dilampirkan',
   'receipt.none': 'Tiada resit dilampirkan',
-  'receipt.empty': 'Belum ada resit. Ambil gambar atau lampirkan fail (PDF, Word, Excel) supaya sedia pada musim cukai.',
+  'receipt.attach': 'Lampirkan resit',
   'receipt.elsewhere': 'Resit ada pada peranti lain',
   'receipt.elsewhereHint': 'Segerak dengan Duit cloud, atau pulihkan sandaran, untuk membawanya ke sini.',
   'receipt.preview': 'Resit, skrin penuh',

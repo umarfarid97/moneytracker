@@ -218,7 +218,7 @@ export const en = {
   'receipt.unsupported': 'That file type cannot be a receipt. Use a photo, PDF, Word or Excel file.',
   'receipt.attached': 'Receipt attached',
   'receipt.none': 'No receipt attached',
-  'receipt.empty': 'No receipt yet. Snap a photo or attach a file (PDF, Word, Excel) so it is ready at tax time.',
+  'receipt.attach': 'Attach receipt',
   'receipt.elsewhere': 'Receipt is on another device',
   'receipt.elsewhereHint': 'Sync with Duit cloud, or restore a backup, to bring it here.',
   'receipt.preview': 'Receipt, full screen',

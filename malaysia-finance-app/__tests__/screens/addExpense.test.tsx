@@ -74,11 +74,15 @@ describe('AddExpense (receipt)', () => {
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('Amount'), '8');
+    expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Attach file' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
     await waitFor(() => expect(screen.getByText('Receipt attached')).toBeTruthy());
     expect(pickReceipt).toHaveBeenCalledWith('camera');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.queryByText('Receipt attached')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     await waitFor(() => expect(screen.getByText('Receipt attached')).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -92,6 +96,7 @@ describe('AddExpense (receipt)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     expect(screen.queryByText('Receipt attached')).toBeNull();
   });
@@ -104,6 +109,7 @@ describe('AddExpense (receipt scan)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     await waitFor(() => expect(screen.getByText(/Read from the receipt: total RM 45.90, SST RM 3.40/)).toBeTruthy());
     expect(screen.getByLabelText('Amount').props.value).toBe('45.90');
@@ -120,6 +126,7 @@ describe('AddExpense (receipt scan)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     await waitFor(() => expect(screen.getByText('Could not read this receipt. Type the details in.')).toBeTruthy());
   });
@@ -200,6 +207,7 @@ describe('AddExpense (safety and receipts)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'View receipt' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'View receipt' }));
@@ -229,7 +237,7 @@ describe('AddExpense layout', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(await db.all('SELECT amount, category_id FROM expenses')).toEqual([{ amount: 820, category_id: CAT.Hiburan }]);
-    // Every size shows the receipt area that fills the free space.
-    expect(screen.getByText('No receipt yet. Snap a photo or attach a file (PDF, Word, Excel) so it is ready at tax time.')).toBeTruthy();
+    // Every screen size offers the receipt attachment control.
+    expect(screen.getByRole('button', { name: 'Attach receipt' })).toBeTruthy();
   });
 });

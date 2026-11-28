@@ -6,6 +6,7 @@ import { formatBytes, MAX_RECEIPT_BYTES, ReceiptError } from '@/receiptKind';
 import { t } from '@/i18n/t';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { PressableScale } from './PressableScale';
 import { ReceiptPreview } from './ReceiptPreview';
 import { radius } from './theme';
 import { useTheme } from './useTheme';
@@ -26,6 +27,7 @@ type Props = {
 export function ReceiptField({ uri, onChange, compact = false, fill = false, disabled = false, onPickingChange }: Props) {
   const { c } = useTheme();
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const receipt = useReceipt(uri);
@@ -37,7 +39,10 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false, dis
     setError(null);
     try {
       const picked = await pickReceipt(source);
-      if (picked) onChange(picked);
+      if (picked) {
+        setExpanded(false);
+        onChange(picked);
+      }
     } catch (e) {
       if (e instanceof ReceiptError) {
         setError(e.code === 'tooLarge' ? t('receipt.tooLarge', { max: formatBytes(MAX_RECEIPT_BYTES) }) : t('receipt.unsupported'));
@@ -68,62 +73,63 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false, dis
   ) : null;
   const preview = <ReceiptPreview uri={previewing && receipt.uri ? receipt.uri : null} onClose={() => setPreviewing(false)} />;
 
-  if (fill) {
+  if (fill && !uri) {
+    return (
+      <View style={{ gap: 8 }}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={t('receipt.attach')}
+          accessibilityState={{ expanded, disabled: busy || disabled }}
+          disabled={busy || disabled}
+          onPress={() => setExpanded((open) => !open)}
+          style={{ minHeight: 44, borderRadius: radius.control, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.accentSoft }}
+        >
+          <Ionicons name="attach-outline" size={20} color={c.accentInk} accessible={false} />
+          <AppText variant="bodyStrong" color={c.accentInk} style={{ flex: 1 }}>{t('receipt.attach')}</AppText>
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={c.accentInk} accessible={false} />
+        </PressableScale>
+        {expanded ? buttons : null}
+        {expanded ? errorText : null}
+      </View>
+    );
+  }
+
+  if (fill && uri) {
     return (
       <View style={{ flexGrow: 1, gap: compact ? 8 : 12 }}>
         <AppText variant="eyebrow" tone="muted">{t('expense.receipt')}</AppText>
-        {uri ? (
-          <>
-            {receipt.uri && !receipt.isImage ? (
-              <View style={{ flexGrow: 1, minHeight: compact ? 72 : 96, flexDirection: 'row' }}>
-                <ReceiptFile stored={uri} compact={compact} />
-              </View>
-            ) : receipt.uri ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('receipt.view')}
-                onPress={() => setPreviewing(true)}
-                style={{ flexGrow: 1, minHeight: compact ? 140 : 200, borderRadius: radius.control, backgroundColor: c.ground, overflow: 'hidden' }}
-              >
-                <Image
-                  source={{ uri: receipt.uri }}
-                  accessibilityLabel={t('expense.receipt')}
-                  resizeMode="contain"
-                  style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-                />
-              </Pressable>
-            ) : (
-              <View style={{ flexGrow: 1, minHeight: compact ? 140 : 200, flexDirection: 'row' }}>
-                {receipt.missing ? <ReceiptMissing compact={compact} /> : null}
-              </View>
-            )}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <AppText variant="bodyStrong">{t('receipt.attached')}</AppText>
-                <AppText variant="small" tone="muted">
-                  {receipt.missing ? t('receipt.elsewhereHint') : receipt.isImage ? t('receipt.tapToView') : t('receipt.tapToOpen')}
-                </AppText>
-              </View>
-              <Button title={t('receipt.remove')} variant="secondary" compact={compact} disabled={disabled} onPress={() => onChange(null)} />
-            </View>
-          </>
+        {receipt.uri && !receipt.isImage ? (
+          <View style={{ flexGrow: 1, minHeight: compact ? 72 : 96, flexDirection: 'row' }}>
+            <ReceiptFile stored={uri} compact={compact} />
+          </View>
+        ) : receipt.uri ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('receipt.view')}
+            onPress={() => setPreviewing(true)}
+            style={{ flexGrow: 1, minHeight: compact ? 140 : 200, borderRadius: radius.control, backgroundColor: c.ground, overflow: 'hidden' }}
+          >
+            <Image
+              source={{ uri: receipt.uri }}
+              accessibilityLabel={t('expense.receipt')}
+              resizeMode="contain"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+            />
+          </Pressable>
         ) : (
-          <>
-            <View
-              style={{
-                flexGrow: 1, minHeight: compact ? 96 : 160, borderRadius: radius.control, borderWidth: 1.5, borderStyle: 'dashed',
-                borderColor: c.border, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20,
-              }}
-            >
-              <Ionicons name="receipt-outline" size={compact ? 28 : 40} color={c.muted} />
-              <AppText variant="small" tone="muted" style={{ textAlign: 'center' }}>
-                {t('receipt.empty')}
-              </AppText>
-            </View>
-            {buttons}
-            {errorText}
-          </>
+          <View style={{ flexGrow: 1, minHeight: compact ? 140 : 200, flexDirection: 'row' }}>
+            {receipt.missing ? <ReceiptMissing compact={compact} /> : null}
+          </View>
         )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong">{t('receipt.attached')}</AppText>
+            <AppText variant="small" tone="muted">
+              {receipt.missing ? t('receipt.elsewhereHint') : receipt.isImage ? t('receipt.tapToView') : t('receipt.tapToOpen')}
+            </AppText>
+          </View>
+          <Button title={t('receipt.remove')} variant="secondary" compact={compact} disabled={disabled} onPress={() => onChange(null)} />
+        </View>
         {preview}
       </View>
     );
