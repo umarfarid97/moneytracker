@@ -401,8 +401,8 @@ export default function Spending() {
         today={today}
         startDay={profile.budgetStartDay}
         onClose={() => setPay((p) => ({ ...p, bill: null }))}
-        onConfirm={async (amount, date, paymentMethodId) => {
-          if (pay.bill) await payBill(pay.bill.commitment, pay.bill.dueDate, { amount, date, paymentMethodId });
+        onConfirm={async (amount, date, paymentMethodId, receiptUri) => {
+          if (pay.bill) await payBill(pay.bill.commitment, pay.bill.dueDate, { amount, date, paymentMethodId, receiptUri });
         }}
       />
 

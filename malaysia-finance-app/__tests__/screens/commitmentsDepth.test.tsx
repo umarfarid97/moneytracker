@@ -7,6 +7,8 @@ import { freshDb, renderWithData } from './helpers';
 jest.mock('@/hooks/useToday', () => ({ useToday: () => '2026-10-24' }));
 jest.mock('@/notifications', () => ({ scheduleReminders: jest.fn(async () => 0), configureNotifications: jest.fn() }));
 
+jest.mock('@/receipts', () => ({ pickReceipt: jest.fn(), resolveReceiptUri: (uri: string) => uri, useReceiptVersion: () => 0 }));
+
 type TestDb = Awaited<ReturnType<typeof freshDb>>;
 beforeEach(() => jest.clearAllMocks());
 
@@ -70,6 +72,24 @@ describe('Bills: mark paid', () => {
     expect(await billSpending(db)).toEqual([
       { amount: 31250, date: '2026-10-24', due_date: '2026-10-24', category_id: 3, payment_method_id: 3, relief_id: 'life-insurance', note: 'Insurance' },
     ]);
+  });
+
+  test('saves an optional receipt on the linked Spending entry', async () => {
+    const db = await freshDb();
+    await bill(db, { name: 'Internet', amount: 8000, day: 24 });
+    await renderWithData(db, <Commitments />);
+    await waitFor(() => expect(screen.getByText('Internet')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Internet'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
+    const { pickReceipt } = jest.requireMock('@/receipts');
+    pickReceipt.mockResolvedValueOnce('receipts/internet.jpg');
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach file' }));
+    expect(pickReceipt).toHaveBeenCalledWith('file');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
+    await waitFor(async () => {
+      expect(await db.get('SELECT receipt_uri, due_date FROM expenses WHERE commitment_id IS NOT NULL'))
+        .toEqual({ receipt_uri: 'receipts/internet.jpg', due_date: '2026-10-24' });
+    });
   });
 
   test('an overdue bill is recorded against its missed due date', async () => {

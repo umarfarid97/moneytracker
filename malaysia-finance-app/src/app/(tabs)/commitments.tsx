@@ -369,9 +369,9 @@ export default function Commitments() {
         today={today}
         startDay={profile.budgetStartDay}
         onClose={closePay}
-        onConfirm={async (amount, date, paymentMethodId) => {
+        onConfirm={async (amount, date, paymentMethodId, receiptUri) => {
           if (!pay.bill) return;
-          const saved = await payBill(pay.bill, pay.dueDate, { amount, date, paymentMethodId });
+          const saved = await payBill(pay.bill, pay.dueDate, { amount, date, paymentMethodId, receiptUri });
           if (saved) setJustPaid({ id: saved.id, name: pay.bill.name });
         }}
       />

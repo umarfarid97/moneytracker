@@ -103,7 +103,7 @@ export type DataContextValue = {
    * Records the spending for one due date of a bill, using the bill's category, payment method and relief.
    * Returns null (and records nothing) if that due date already has its spending.
    */
-  payBill: (c: Commitment, dueDate: string, opts: { amount: Sen; date: string; paymentMethodId?: number | null }) => Promise<Expense | null>;
+  payBill: (c: Commitment, dueDate: string, opts: { amount: Sen; date: string; paymentMethodId?: number | null; receiptUri?: string | null }) => Promise<Expense | null>;
   /** Records the spending for every due date up to today of bills set to record automatically; returns how many. */
   runAutoRecord: (today: string) => Promise<number>;
   budgets: Budget[];
@@ -368,7 +368,7 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
       const date = clampPaymentDate(opts.date, todayKL());
       if (!isBillReleased(c, dueDate, date)) throw new Error('Payment date is before the bill date');
       const saved = await addBillExpense(db, {
-        amount: opts.amount, categoryId: billCategoryId(c), date, note: c.name, receiptUri: null,
+        amount: opts.amount, categoryId: billCategoryId(c), date, note: c.name, receiptUri: opts.receiptUri ?? null,
         paymentMethodId: opts.paymentMethodId !== undefined ? opts.paymentMethodId : c.paymentMethodId, reliefId: c.reliefId, reliefAmount: null, commitmentId: c.id, dueDate,
       });
       if (saved) setExpenses((prev) => [saved, ...prev].sort(byNewest));

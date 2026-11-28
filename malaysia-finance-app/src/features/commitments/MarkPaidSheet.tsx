@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { DateField } from '@/ui/DateField';
 import { Chip } from '@/ui/Chip';
 import { MethodBadge } from '@/ui/MethodBadge';
+import { ReceiptField } from '@/ui/ReceiptField';
 import { Sheet } from '@/ui/Sheet';
 import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 import { radius } from '@/ui/theme';
@@ -29,7 +30,7 @@ type Props = {
   startDay: number;
   onClose: () => void;
   /** Called with the amount actually paid and the day it was paid (never after today). */
-  onConfirm: (amount: number, date: string, paymentMethodId: number | null) => Promise<void>;
+  onConfirm: (amount: number, date: string, paymentMethodId: number | null, receiptUri: string | null) => Promise<void>;
 };
 
 /** Confirms a payment; the amount starts as the bill's usual amount and can be changed. Mount with a fresh `key` per bill. */
@@ -43,6 +44,8 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
   const [methodId, setMethodId] = useState<number | null>(bill?.paymentMethodId ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [pickingReceipt, setPickingReceipt] = useState(false);
   const amount = parseRM(amountText);
   const billDate = bill && dueDate !== null ? billDateForDueDate(bill, dueDate) : null;
   const beforeBillDate = billDate !== null && date < billDate;
@@ -51,11 +54,11 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
   const valid = amount !== null && amount > 0 && !beforeBillDate;
 
   async function confirm() {
-    if (!valid || amount === null || busy) return;
+    if (!valid || amount === null || busy || pickingReceipt) return;
     setBusy(true);
     setError(null);
     try {
-      await onConfirm(amount, clampPaymentDate(date, today), methodId);
+      await onConfirm(amount, clampPaymentDate(date, today), methodId, receiptUri);
       onClose();
     } catch {
       setError(t('common.saveFailed'));
@@ -73,7 +76,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
               {error}
             </AppText>
           ) : null}
-          <Button title={t('commitments.confirmPaid')} disabled={!valid || busy} onPress={confirm} />
+          <Button title={t('commitments.confirmPaid')} disabled={!valid || busy || pickingReceipt} onPress={confirm} />
         </View>
       )}
     >
@@ -134,6 +137,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
             ) : null}
           </View>
         )}
+        <ReceiptField compact uri={receiptUri} onChange={setReceiptUri} disabled={busy} onPickingChange={setPickingReceipt} />
       </View>
     </Sheet>
   );

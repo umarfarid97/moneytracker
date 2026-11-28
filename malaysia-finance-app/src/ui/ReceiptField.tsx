@@ -16,12 +16,14 @@ type Props = {
   uri: string | null;
   onChange: (uri: string | null) => void;
   compact?: boolean;
+  disabled?: boolean;
+  onPickingChange?: (picking: boolean) => void;
   /** Grows to fill its parent, with a large preview or an empty drop area. For wide screens. */
   fill?: boolean;
 };
 
 /** Attach a receipt: take a photo or choose one; shows the picture once attached. */
-export function ReceiptField({ uri, onChange, compact = false, fill = false }: Props) {
+export function ReceiptField({ uri, onChange, compact = false, fill = false, disabled = false, onPickingChange }: Props) {
   const { c } = useTheme();
   const [busy, setBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -29,8 +31,9 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false }: P
   const receipt = useReceipt(uri);
 
   async function pick(source: ReceiptSource) {
-    if (busy) return;
+    if (busy || disabled) return;
     setBusy(true);
+    onPickingChange?.(true);
     setError(null);
     try {
       const picked = await pickReceipt(source);
@@ -41,6 +44,7 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false }: P
       } else setError(t('receipt.failed'));
     } finally {
       setBusy(false);
+      onPickingChange?.(false);
     }
   }
 
@@ -48,13 +52,13 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false }: P
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button title={t('receipt.take')} variant="secondary" compact={compact} disabled={busy} onPress={() => pick('camera')} />
+          <Button title={t('receipt.take')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('camera')} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title={t('receipt.choose')} variant="secondary" compact={compact} disabled={busy} onPress={() => pick('library')} />
+          <Button title={t('receipt.choose')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('library')} />
         </View>
       </View>
-      <Button title={t('receipt.file')} variant="secondary" compact={compact} disabled={busy} onPress={() => pick('file')} />
+      <Button title={t('receipt.file')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('file')} />
     </View>
   );
   const errorText = error ? (
@@ -100,7 +104,7 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false }: P
                   {receipt.missing ? t('receipt.elsewhereHint') : receipt.isImage ? t('receipt.tapToView') : t('receipt.tapToOpen')}
                 </AppText>
               </View>
-              <Button title={t('receipt.remove')} variant="secondary" compact={compact} onPress={() => onChange(null)} />
+              <Button title={t('receipt.remove')} variant="secondary" compact={compact} disabled={disabled} onPress={() => onChange(null)} />
             </View>
           </>
         ) : (
@@ -162,7 +166,7 @@ export function ReceiptField({ uri, onChange, compact = false, fill = false }: P
             </View>
           </Pressable>
           )}
-          <Button title={t('receipt.remove')} variant="secondary" compact={compact} onPress={() => onChange(null)} />
+          <Button title={t('receipt.remove')} variant="secondary" compact={compact} disabled={disabled} onPress={() => onChange(null)} />
         </View>
       ) : (
         <>
