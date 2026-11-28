@@ -75,6 +75,7 @@ describe('AddExpense (tax relief tag)', () => {
     const db = await freshDb();
     await ready(db);
     await fireEvent.changeText(screen.getByLabelText('Amount'), '50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Kesihatan' }));
     await fireEvent.press(screen.getByRole('button', { name: `Count toward ${MEDICAL}?` }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -85,6 +86,7 @@ describe('AddExpense (tax relief tag)', () => {
   test('no suggestion for ordinary categories', async () => {
     const db = await freshDb();
     await ready(db);
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Makan' }));
     expect(screen.queryByText(/^Count toward/)).toBeNull();
   });
@@ -133,7 +135,7 @@ describe('AddExpense (recent)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Recent: Teh tarik' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('3.50');
     expect(screen.getByLabelText('Note').props.value).toBe('Teh tarik');
-    expect(screen.getByRole('button', { name: 'Transport' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Transport' });
     expect(screen.getByRole('button', { name: 'E-wallet' })).toBeSelected();
     expect(screen.getAllByText(LIFESTYLE).length).toBeGreaterThan(0);
   });
@@ -156,7 +158,7 @@ describe('AddExpense (note suggestions)', () => {
     await fireEvent.changeText(screen.getByLabelText('Note'), 'pet');
     await fireEvent.press(screen.getByRole('button', { name: 'Suggestion: Petrol' }));
     expect(screen.getByLabelText('Note').props.value).toBe('Petrol');
-    expect(screen.getByRole('button', { name: 'Transport' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Transport' });
   });
 
   test('typing offers recent spending, which keeps an amount already typed', async () => {
@@ -168,7 +170,7 @@ describe('AddExpense (note suggestions)', () => {
     expect(screen.queryByRole('button', { name: 'Suggestion: Teh tarik' })).toBeNull(); // the recent one wins
     await fireEvent.press(screen.getByRole('button', { name: 'Recent: Teh tarik' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('4.20');
-    expect(screen.getByRole('button', { name: 'Transport' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Transport' });
     expect(screen.getByRole('button', { name: 'E-wallet' })).toBeSelected();
     expect(screen.queryByRole('button', { name: 'Recent: Teh tarik' })).toBeNull(); // chosen, so no longer offered
   });

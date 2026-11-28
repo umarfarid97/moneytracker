@@ -35,6 +35,7 @@ describe('AddExpense (new)', () => {
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('Amount'), '12.50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Transport' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
@@ -77,8 +78,11 @@ describe('AddExpense (receipt)', () => {
     expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Attach file' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
+    expect(screen.getByTestId('receipt-picker')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
     await waitFor(() => expect(screen.getByText('Receipt attached')).toBeTruthy());
+    expect(screen.queryByTestId('receipt-picker')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Replace receipt' })).toBeTruthy();
     expect(pickReceipt).toHaveBeenCalledWith('camera');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.queryByText('Receipt attached')).toBeNull();
@@ -233,7 +237,11 @@ describe('AddExpense layout', () => {
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('Amount'), '8.20');
+    expect(screen.queryByRole('button', { name: 'Hiburan' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Hiburan' }));
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue).toEqual({ text: 'Hiburan' });
+    expect(screen.queryByRole('button', { name: 'Hiburan' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(await db.all('SELECT amount, category_id FROM expenses')).toEqual([{ amount: 820, category_id: CAT.Hiburan }]);

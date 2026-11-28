@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
@@ -28,6 +29,7 @@ import { Chip } from '@/ui/Chip';
 import { confirmDelete } from '@/ui/confirm';
 import { DateField } from '@/ui/DateField';
 import { MethodBadge } from '@/ui/MethodBadge';
+import { PressableScale } from '@/ui/PressableScale';
 import { ReceiptField } from '@/ui/ReceiptField';
 import { ReliefPicker } from '@/ui/ReliefPicker';
 import { Screen } from '@/ui/Screen';
@@ -49,6 +51,7 @@ export default function AddExpense() {
   const existing = editingId !== null ? expenses.find((e) => e.id === editingId) : undefined;
 
   const [amountText, setAmountText] = useState('');
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 1);
   const [methodId, setMethodId] = useState<number | null>(editingId === null ? (methods[0]?.id ?? null) : null);
   const [date, setDate] = useState(today);
@@ -97,7 +100,9 @@ export default function AddExpense() {
     [date, dateOk, today],
   );
   const relief = reliefs.find((r) => r.id === reliefId);
-  const categoryName = categories.find((cat) => cat.id === categoryId)?.name ?? '';
+  const category = categories.find((cat) => cat.id === categoryId);
+  const categoryName = category?.name ?? '';
+  const selectedCategoryLook = category ? categoryLook(category.name, category.icon) : null;
   const suggestedId = reliefId === null ? suggestRelief(categoryName) : null;
   const suggested = suggestedId ? reliefs.find((r) => r.id === suggestedId) : undefined;
   // While editing, suggestions only appear once the note is changed, so an untouched form stays calm.
@@ -118,6 +123,7 @@ export default function AddExpense() {
     // The amount comes first now: keep one that was already typed.
     if (amountText.trim() === '') setAmountText(senToInput(r.amount));
     setCategoryId(r.categoryId);
+    setCategoryOpen(false);
     setMethodId(r.paymentMethodId);
     setReliefId(r.reliefId);
     setClaimText(r.reliefAmount !== null ? senToInput(r.reliefAmount) : '');
@@ -223,19 +229,43 @@ export default function AddExpense() {
   const categoryField = (
     <View style={{ gap: wide ? 10 : 4 }}>
       {label(t('common.category'))}
-      <View style={row}>
-        {categories.map((cat) => (
-          <Chip
-            compact={!wide}
-            key={cat.id}
-            label={cat.name}
-            icon={categoryLook(cat.name, cat.icon).icon}
-            color={categoryLook(cat.name, cat.icon).color}
-            selected={cat.id === categoryId}
-            onPress={() => setCategoryId(cat.id)}
-          />
-        ))}
-      </View>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={t('common.category')}
+        accessibilityValue={{ text: categoryName }}
+        accessibilityState={{ expanded: categoryOpen }}
+        onPress={() => setCategoryOpen((open) => !open)}
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: c.ground, borderRadius: radius.control }}
+      >
+        {selectedCategoryLook ? <Ionicons name={selectedCategoryLook.icon} color={selectedCategoryLook.color} size={18} /> : null}
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{categoryName || t('common.category')}</AppText>
+        <Ionicons name={categoryOpen ? 'chevron-up' : 'chevron-down'} color={c.muted} size={16} />
+      </PressableScale>
+      {categoryOpen ? (
+        <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          {categories.map((cat) => {
+            const look = categoryLook(cat.name, cat.icon);
+            const selected = cat.id === categoryId;
+            return (
+              <PressableScale
+                key={cat.id}
+                accessibilityRole="button"
+                accessibilityLabel={cat.name}
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  setCategoryId(cat.id);
+                  setCategoryOpen(false);
+                }}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: selected ? c.accentSoft : c.surface }}
+              >
+                <Ionicons name={look.icon} color={look.color} size={18} />
+                <AppText variant="body" style={{ flex: 1 }}>{cat.name}</AppText>
+                {selected ? <Ionicons name="checkmark" color={c.accent} size={18} /> : null}
+              </PressableScale>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
@@ -427,8 +457,8 @@ export default function AddExpense() {
     </View>
   );
   const receipt = (
-    <Card style={[pad, { flexGrow: 1 }]}>
-      <ReceiptField fill compact={!wide} uri={receiptUri} onChange={onReceiptChange} />
+    <Card style={pad}>
+      <ReceiptField popup compact={!wide} uri={receiptUri} onChange={onReceiptChange} />
       {receiptUri && isImageReceipt(receiptUri) && Platform.OS !== 'web' ? scanStatus : null}
     </Card>
   );
