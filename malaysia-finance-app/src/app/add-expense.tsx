@@ -217,7 +217,7 @@ export default function AddExpense() {
 
   const amountField = (
     <AmountInput
-      large={wide}
+      large
       label={t('common.amount')}
       impliedCents
       value={amountText}
