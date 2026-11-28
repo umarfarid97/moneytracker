@@ -28,6 +28,17 @@ export function activeTheme(): ThemeName {
 }
 
 export const radius = { card: 22, control: 14, sm: 10, xs: 6, pill: 999 } as const;
+export const formRow = (borderColor: string) => ({
+  minHeight: 48,
+  borderRadius: radius.control,
+  borderWidth: 1,
+  borderColor,
+  paddingHorizontal: 12,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+} as const);
+
 /** Corner radius of cards, tiles and summary cards in the active theme. */
 export function cardRadius(): number {
   return THEMES[activeName].cardRadius;

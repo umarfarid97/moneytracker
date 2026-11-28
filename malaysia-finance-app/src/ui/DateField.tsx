@@ -7,7 +7,7 @@ import { Sheet } from './Sheet';
 import { useTheme } from './useTheme';
 
 /** Tap to pick a date: Android's calendar dialog, or an inline calendar in a sheet on iOS. */
-export function DateField({ value, onChange, label, compact }: DateFieldProps) {
+export function DateField({ value, onChange, label, compact, borderless, placeholder }: DateFieldProps) {
   const { c, scheme } = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -21,8 +21,8 @@ export function DateField({ value, onChange, label, compact }: DateFieldProps) {
 
   return (
     <>
-      <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: value }} onPress={show} style={{ flex: 1 }}>
-        <DateFace value={value} compact={compact} />
+      <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: value || placeholder }} onPress={show} style={{ flex: 1 }}>
+        <DateFace value={value} compact={compact} borderless={borderless} placeholder={placeholder} />
       </PressableScale>
       {Platform.OS === 'android' ? null : (
         <Sheet visible={open} title={label} onClose={() => setOpen(false)}>

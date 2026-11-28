@@ -6,7 +6,7 @@ import { radius } from './theme';
 import { useTheme } from './useTheme';
 
 /** What a date field shows: a calendar icon and "Sun 25 Oct 2026". */
-export function DateFace({ value, compact = false }: { value: string; compact?: boolean }) {
+export function DateFace({ value, compact = false, borderless = false, placeholder }: Pick<DateFieldProps, 'value' | 'compact' | 'borderless' | 'placeholder'>) {
   const { c } = useTheme();
   return (
     <View
@@ -14,17 +14,17 @@ export function DateFace({ value, compact = false }: { value: string; compact?: 
         height: compact ? 36 : 44,
         borderRadius: radius.control,
         backgroundColor: c.surface,
-        borderWidth: 1,
+        borderWidth: borderless ? 0 : 1,
         borderColor: c.border,
-        paddingHorizontal: 12,
+        paddingHorizontal: borderless ? 0 : 12,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
       }}
     >
-      <Ionicons name="calendar" size={16} color={c.accent} />
-      <AppText variant="smallStrong" numberOfLines={1} style={{ flex: 1 }}>
-        {isValidDate(value) ? `${shortDate(value)} ${value.slice(0, 4)}` : value}
+      {borderless ? null : <Ionicons name="calendar" size={16} color={c.accent} />}
+      <AppText variant="smallStrong" numberOfLines={1} style={{ flex: 1, textAlign: borderless ? 'right' : undefined }}>
+        {isValidDate(value) ? `${shortDate(value)} ${value.slice(0, 4)}` : value || placeholder}
       </AppText>
       <Ionicons name="chevron-down" size={14} color={c.muted} />
     </View>
@@ -49,4 +49,6 @@ export type DateFieldProps = {
   /** Spoken name, and the picker's title. */
   label: string;
   compact?: boolean;
+  borderless?: boolean;
+  placeholder?: string;
 };

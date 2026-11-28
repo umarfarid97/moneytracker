@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
@@ -25,7 +25,7 @@ import { MethodBadge } from '@/ui/MethodBadge';
 import { ReliefPicker } from '@/ui/ReliefPicker';
 import { PressableScale } from '@/ui/PressableScale';
 import { Sheet } from '@/ui/Sheet';
-import { categoryLook, controlHeight, fontFamily, radius } from '@/ui/theme';
+import { categoryLook, formRow, fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { sanitizeNumber } from '@/ui/numeric';
 import { Toggle } from '@/ui/Toggle';
@@ -94,14 +94,11 @@ function SelectRow({ label, value, leading, open, onPress }: {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '56%' }}>
         {leading}
         <AppText variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{value}</AppText>
-        {onPress ? <Ionicons name="chevron-down" size={16} color={c.muted} /> : null}
+        {onPress ? <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.muted} /> : null}
       </View>
     </>
   );
-  const style = {
-    minHeight: 44, borderRadius: radius.control, borderWidth: 1, borderColor: c.control,
-    paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
-  } as const;
+  const style = formRow(c.control);
   return onPress ? (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: value }}
       accessibilityState={{ expanded: open }} onPress={onPress} style={style}>
@@ -111,8 +108,9 @@ function SelectRow({ label, value, leading, open, onPress }: {
 }
 
 function FieldRow({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
+  const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={formRow(c.control)}>
       <View style={{ flex: 2 }}><Label text={label} required={required} /></View>
       <View style={{ flex: 3, minWidth: 0 }}>{children}</View>
     </View>
@@ -216,12 +214,9 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   }
 
   const field = {
-    height: controlHeight,
-    borderRadius: radius.control,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.control,
-    paddingHorizontal: 14,
+    minHeight: 46,
+    paddingHorizontal: 0,
+    textAlign: 'right',
     color: c.text,
     fontFamily: fontFamily.medium,
     fontSize: 16,
@@ -235,8 +230,8 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         {existing === null || isLoan ? (
           <PressableScale accessibilityRole="button" accessibilityLabel={t('addflow.suggestions')}
             onPress={() => setPicker('suggestions')}
-            style={{ width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft }}>
-            <Ionicons name="color-wand-outline" size={22} color={c.accentInk} />
+            style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="color-wand-outline" size={20} color={c.accent} />
           </PressableScale>
         ) : null}
       </View>
@@ -278,19 +273,18 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const reliefBlock = (
     <ReliefPicker sideBySide reliefs={reliefs} value={reliefId} onChange={setReliefId} />
   );
-  // Start and end are optional; each is a labelled row with a "Set date" button until a date is chosen.
   const dateRow = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
     <FieldRow label={`${label} (${t('bill.optional')})`}>
-      {on ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <DateField label={label} value={value} onChange={setValue} />
-          <Chip compact label={t('bill.clearDate')} accessibilityLabel={`${t('bill.clearDate')} ${label}`} onPress={() => setOn(false)} />
-        </View>
-      ) : (
-        <View style={{ flexDirection: 'row' }}>
-          <Chip icon="calendar-outline" label={t('bill.setDate')} accessibilityLabel={`${t('bill.setDate')} ${label}`} onPress={() => setOn(true)} />
-        </View>
-      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <DateField label={label} value={on ? value : ''} placeholder={t('bill.setDate')} borderless
+          onChange={(date) => { setValue(date); setOn(true); }} />
+        {on ? (
+          <PressableScale accessibilityRole="button" accessibilityLabel={`${t('bill.clearDate')} ${label}`}
+            onPress={() => setOn(false)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="close" size={18} color={c.muted} />
+          </PressableScale>
+        ) : null}
+      </View>
     </FieldRow>
   );
   const datesBlock = (
@@ -303,12 +297,13 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   );
   // A bill that changes every month can't be recorded for you: its amount is only known when paid.
   const autoRow = isVariable ? null : (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="bodyStrong">{t('commitments.auto')}</AppText>
-        <AppText variant="small" tone="muted">{t('commitments.autoHint')}</AppText>
-      </View>
-      <Toggle accessibilityLabel={t('commitments.auto')} value={auto} onValueChange={setAuto} />
+    <View style={{ gap: 4 }}>
+      <FieldRow label={t('commitments.auto')}>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Toggle accessibilityLabel={t('commitments.auto')} value={auto} onValueChange={setAuto} />
+        </View>
+      </FieldRow>
+      <AppText variant="small" tone="muted">{t('commitments.autoHint')}</AppText>
     </View>
   );
 
@@ -323,22 +318,10 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   };
 
   const moreOptions = (
-    <View style={{ borderRadius: radius.control, borderWidth: 1, borderColor: c.control, backgroundColor: c.surface }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('addflow.more')}
-        accessibilityState={{ expanded: moreOpen }}
-        onPress={() => setMoreOpen((v) => !v)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="bodyStrong">{t('addflow.more')}</AppText>
-          <AppText variant="small" tone="muted">{t('addflow.moreHint')}</AppText>
-        </View>
-        <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={20} color={c.muted} />
-      </Pressable>
+    <View style={{ gap: 8 }}>
+      <SelectRow label={t('addflow.more')} value="" open={moreOpen} onPress={() => setMoreOpen((open) => !open)} />
       {moreOpen ? (
-        <Reveal style={{ gap: 16, padding: 14, paddingTop: 2 }}>
+        <Reveal style={{ gap: 8 }}>
           {methodBlock}
           {reliefBlock}
           {autoRow}
@@ -555,7 +538,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                     {schedule === 'start' ? (
                       <>
                         <FieldRow label={t('loans.startDate')}>
-                          <DateField label={t('loans.startDate')} value={loanStart} onChange={setLoanStart} />
+                          <DateField borderless label={t('loans.startDate')} value={loanStart} onChange={setLoanStart} />
                         </FieldRow>
                         {isValidDate(loanStart) && instalmentNumber({ loanStart }, today) !== null ? (
                           <AppText variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber({ loanStart }, today)! })}</AppText>
@@ -600,10 +583,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
               </>
             )}
             {existing ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <AppText variant="bodyStrong">{t('commitments.active')}</AppText>
-                <Toggle accessibilityLabel={t('commitments.active')} value={active} onValueChange={setActive} />
-              </View>
+              <FieldRow label={t('commitments.active')}>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Toggle accessibilityLabel={t('commitments.active')} value={active} onValueChange={setActive} />
+                </View>
+              </FieldRow>
             ) : null}
           </View>
         )}

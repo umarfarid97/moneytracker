@@ -7,7 +7,7 @@ import { t } from '@/i18n/t';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 import { Sheet } from './Sheet';
-import { controlHeight, fontFamily, radius } from './theme';
+import { controlHeight, fontFamily, formRow, radius } from './theme';
 import { useTheme } from './useTheme';
 
 type Props = {
@@ -45,17 +45,14 @@ export function ReliefPicker({ reliefs, value, onChange, compact = false, sideBy
         accessibilityState={{ expanded: open }}
         accessibilityValue={{ text: selected ? reliefLabel(selected) : t('relief.valueNone') }}
         onPress={() => setOpen(true)}
-        style={{
-          minHeight: compact || sideBySide ? 44 : controlHeight,
+        style={sideBySide ? formRow(c.control) : {
+          minHeight: compact ? 44 : controlHeight,
           borderRadius: radius.control,
           backgroundColor: c.surface,
           borderWidth: 1,
           borderColor: c.control,
           paddingHorizontal: 14,
           paddingVertical: 10,
-          flexDirection: sideBySide ? 'row' : 'column',
-          alignItems: sideBySide ? 'center' : undefined,
-          gap: sideBySide ? 8 : undefined,
           justifyContent: 'center',
         }}
       >

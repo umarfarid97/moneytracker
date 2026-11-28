@@ -4,7 +4,7 @@ import { parseRM, type Sen } from '@/domain/money';
 import { t } from '@/i18n/t';
 import { AppText } from './AppText';
 import { sanitizeNumber } from './numeric';
-import { elevation, fontFamily, radius } from './theme';
+import { elevation, fontFamily, formRow, radius } from './theme';
 import { useTheme } from './useTheme';
 
 /** Browsers draw their own focus ring inside the field; the field's border shows focus instead. */
@@ -36,7 +36,7 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
   const invalid = value.trim() !== '' && parseRM(value) === null;
   return (
     <View style={{ gap: compact ? 4 : 8 }}>
-      <View style={sideBySide ? { gap: 10, flexDirection: 'row', alignItems: 'center' } : { gap: compact ? 4 : 8 }}>
+      <View style={sideBySide ? formRow(invalid ? c.negative : focused ? c.accent : c.control) : { gap: compact ? 4 : 8 }}>
         {plain ? (
           <AppText variant="smallStrong" style={sideBySide ? { flex: 2 } : undefined}>
             {label}
@@ -53,22 +53,24 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
             {
               flex: sideBySide ? 3 : undefined,
               minWidth: 0,
-              height: plain ? 50 : large ? 88 : compact ? 56 : 64,
+              height: sideBySide ? 46 : plain ? 50 : large ? 88 : compact ? 56 : 64,
               borderRadius: plain ? radius.control : radius.control + 2,
               backgroundColor: c.surface,
-              borderWidth: plain ? 1 : 1.5,
+              borderWidth: sideBySide ? 0 : plain ? 1 : 1.5,
               borderColor: invalid ? c.negative : focused ? c.accent : plain ? c.control : c.border,
               flexDirection: 'row',
               alignItems: 'center',
-              paddingHorizontal: sideBySide ? 8 : 16,
+              paddingHorizontal: sideBySide ? 0 : 16,
               gap: 10,
             },
             plain ? null : elevation(scheme),
           ]}
         >
-          <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
-            <AppText variant="smallStrong" color={c.accentInk}>RM</AppText>
-          </View>
+          {sideBySide ? null : (
+            <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <AppText variant="smallStrong" color={c.accentInk}>RM</AppText>
+            </View>
+          )}
           <TextInput
             accessibilityLabel={label}
             autoFocus={autoFocus}
@@ -90,8 +92,9 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
             placeholderTextColor={plain ? c.muted : c.control}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={[{ flex: 1, minWidth: 0, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}
+            style={[{ flex: 1, minWidth: 0, textAlign: sideBySide ? 'right' : undefined, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}
           />
+          {sideBySide ? <AppText variant="smallStrong" tone="muted">RM</AppText> : null}
         </View>
       </View>
       {invalid ? (

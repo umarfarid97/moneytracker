@@ -178,6 +178,20 @@ describe('Bills: mark paid', () => {
 });
 
 describe('Bills: sheet fields', () => {
+  test('opens the optional date picker from its empty row and lets the date be cleared', async () => {
+    const db = await freshDb();
+    await bill(db, { name: 'Water', amount: 3000, day: 28 });
+    await renderWithData(db, <Commitments />);
+    await fireEvent.press(await screen.findByText('Water'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+    expect(screen.getByRole('button', { name: 'Start date' })).toHaveAccessibilityValue({ text: 'Set date' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Start date' }));
+    await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 10, 5));
+    expect(screen.getByRole('button', { name: 'Start date' })).toHaveAccessibilityValue({ text: '2026-11-05' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear Start date' }));
+    expect(screen.getByRole('button', { name: 'Start date' })).toHaveAccessibilityValue({ text: 'Set date' });
+  });
+
   test('shows when a bill is issued and disables payment until that day', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Electricity', amount: 5000, day: 5, start: '2026-10-20' });

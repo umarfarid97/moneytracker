@@ -5,10 +5,10 @@ import { DateFace, type DateFieldProps } from './DateFace';
  * Browsers have their own date picker: an invisible <input type="date"> lies over the field,
  * so a tap opens the phone's date wheel or the desktop calendar.
  */
-export function DateField({ value, onChange, label, compact }: DateFieldProps) {
+export function DateField({ value, onChange, label, compact, borderless, placeholder }: DateFieldProps) {
   return (
     <View style={{ flex: 1 }}>
-      <DateFace value={value} compact={compact} />
+      <DateFace value={value} compact={compact} borderless={borderless} placeholder={placeholder} />
       <input
         type="date"
         aria-label={label}
