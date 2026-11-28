@@ -12,6 +12,7 @@ import type { Commitment, CommitmentKind, LoanType, NewCommitment } from '@/doma
 import { useCategories } from '@/hooks/useCategories';
 import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useToday } from '@/hooks/useToday';
+import { methodLabel } from '@/i18n/content';
 import { t } from '@/i18n/t';
 import { AmountInput } from '@/ui/AmountInput';
 import { AppText } from '@/ui/AppText';
@@ -24,7 +25,7 @@ import { MethodBadge } from '@/ui/MethodBadge';
 import { ReliefPicker } from '@/ui/ReliefPicker';
 import { PressableScale } from '@/ui/PressableScale';
 import { Sheet } from '@/ui/Sheet';
-import { controlHeight, fontFamily, radius } from '@/ui/theme';
+import { categoryLook, controlHeight, fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { sanitizeNumber } from '@/ui/numeric';
 import { Toggle } from '@/ui/Toggle';
@@ -83,31 +84,42 @@ function TintDisc({ icon, tone, size = 48 }: { icon: keyof typeof Ionicons.glyph
   );
 }
 
-/** A dropdown-looking row: icon, value and a chevron. Tapping it toggles `open`; a fixed row has no `onPress`. */
-function SelectRow({ icon, value, open, onPress, accessibilityLabel }: {
-  icon: keyof typeof Ionicons.glyphMap; value: string; open?: boolean; onPress?: () => void; accessibilityLabel: string;
+function SelectRow({ label, value, leading, open, onPress }: {
+  label: string; value: string; leading?: ReactNode; open?: boolean; onPress?: () => void;
 }) {
   const { c } = useTheme();
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ expanded: open }}
-      disabled={!onPress}
-      onPress={onPress}
-      style={{
-        height: controlHeight, borderRadius: radius.control, borderWidth: 1, borderColor: open ? c.accent : c.control,
-        backgroundColor: c.surface, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10,
-      }}
-    >
-      <View style={{ width: 32, height: 32, borderRadius: radius.sm, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={18} color={c.accent} />
+  const content = (
+    <>
+      <AppText variant="smallStrong" style={{ flex: 1 }}>{label}</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '56%' }}>
+        {leading}
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{value}</AppText>
+        {onPress ? <Ionicons name="chevron-down" size={16} color={c.muted} /> : null}
       </View>
-      <AppText variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>{value}</AppText>
-      {onPress ? <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} /> : null}
+    </>
+  );
+  const style = {
+    minHeight: 44, borderRadius: radius.control, borderWidth: 1, borderColor: c.control,
+    paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
+  } as const;
+  return onPress ? (
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: value }}
+      accessibilityState={{ expanded: open }} onPress={onPress} style={style}>
+      {content}
     </PressableScale>
+  ) : <View style={style}>{content}</View>;
+}
+
+function FieldRow({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 2 }}><Label text={label} required={required} /></View>
+      <View style={{ flex: 3, minWidth: 0 }}>{children}</View>
+    </View>
   );
 }
+
+type Picker = 'suggestions' | 'category' | 'method' | 'amountType' | 'schedule';
 
 /** Mount with a fresh `key` each time it opens so the fields start from `existing`. */
 export function CommitmentSheet({ visible, existing, currentBalance = null, onClose, onSave, onDelete }: Props) {
@@ -144,7 +156,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const [endsOn, setEndsOn] = useState(existing?.endsOn ?? today);
   const [step, setStep] = useState<'choose' | 'form'>(existing ? 'form' : 'choose');
   const [moreOpen, setMoreOpen] = useState(existing !== null);
-  const [catOpen, setCatOpen] = useState(false);
+  const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -216,104 +228,59 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   } as const;
 
   const nameField = (
-    <View style={{ gap: 8 }}>
-      <Label text={t('commitments.name')} required />
-      <TextInput accessibilityLabel={t('commitments.name')} value={name} onChangeText={setName} placeholder={t('addflow.namePlaceholder')} placeholderTextColor={c.muted} style={field} />
-    </View>
+    <FieldRow label={t('commitments.name')} required>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <TextInput accessibilityLabel={t('commitments.name')} value={name} onChangeText={setName}
+          placeholder={t('addflow.namePlaceholder')} placeholderTextColor={c.muted} style={[field, { flex: 1, minWidth: 0 }]} />
+        {existing === null || isLoan ? (
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('addflow.suggestions')}
+            onPress={() => setPicker('suggestions')}
+            style={{ width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft }}>
+            <Ionicons name="color-wand-outline" size={22} color={c.accentInk} />
+          </PressableScale>
+        ) : null}
+      </View>
+    </FieldRow>
   );
   const billDayField = (
-    <View style={{ gap: 8 }}>
-      <Label text={`${t('addflow.billDay')} (${t('bill.optional')})`} />
-      <TextInput
-        accessibilityLabel={t('addflow.billDay')}
-        value={billDayText}
+    <FieldRow label={`${t('addflow.billDay')} (${t('bill.optional')})`}>
+      <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
         onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
-        keyboardType="number-pad"
-        maxLength={2}
-        placeholder={t('addflow.selectDay')}
-        placeholderTextColor={c.muted}
-        style={field}
-      />
-      <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText>
-    </View>
+        keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={field} />
+    </FieldRow>
   );
   const dayField = (
-    <View style={{ gap: 8 }}>
-      <Label text={t('addflow.dueDay')} required />
-      <View style={{ height: controlHeight, borderRadius: radius.control, backgroundColor: c.surface, borderWidth: 1, borderColor: c.control, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10 }}>
-        <View style={{ width: 32, height: 32, borderRadius: radius.sm, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="calendar-outline" size={18} color={c.accent} />
-        </View>
-        <TextInput
-          accessibilityLabel={t('commitments.day')}
-          value={dayText}
-          onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
-          keyboardType="number-pad"
-          maxLength={2}
-          placeholder={t('addflow.selectDay')}
-          placeholderTextColor={c.muted}
-          style={{ flex: 1, minWidth: 0, color: c.text, fontFamily: fontFamily.medium, fontSize: 16 }}
-        />
-      </View>
-    </View>
+    <FieldRow label={t('addflow.dueDay')} required>
+      <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
+        onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
+        keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={field} />
+    </FieldRow>
   );
   const selectedCategory = categories.find((cat) => cat.id === categoryId);
+  const selectedMethod = methods.find((method) => method.id === methodId);
+  const categoryIcon = (category: (typeof categories)[number]) => {
+    const look = categoryLook(category.name, category.icon);
+    return <Ionicons name={look.icon} size={18} color={look.color} />;
+  };
+  const methodIcon = (method: (typeof methods)[number]) => (
+    <MethodBadge name={method.name} kind={method.kind} size={20} color={c.text} />
+  );
   const categoryBlock = (
-    <View style={{ gap: 8 }}>
-      <Label text={t('addflow.category')} required />
-      <SelectRow
-        accessibilityLabel={t('addflow.category')}
-        icon={(selectedCategory?.icon ?? 'pricetag-outline') as keyof typeof Ionicons.glyphMap}
-        value={selectedCategory?.name ?? '-'}
-        open={catOpen}
-        onPress={() => setCatOpen((v) => !v)}
-      />
-      {catOpen ? (
-        <Reveal style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {categories.map((cat) => (
-            <Chip
-              key={cat.id}
-              label={cat.name}
-              accessibilityLabel={`Bill category ${cat.name}`}
-              selected={cat.id === categoryId}
-              onPress={() => {
-                setCategoryId(cat.id);
-                setCatOpen(false);
-              }}
-            />
-          ))}
-        </Reveal>
-      ) : null}
-      <AppText variant="small" tone="muted">{t('commitments.recordsAs')}</AppText>
-    </View>
+    <SelectRow label={t('addflow.category')} value={selectedCategory?.name ?? '-'}
+      leading={selectedCategory ? categoryIcon(selectedCategory) : null}
+      open={picker === 'category'} onPress={() => setPicker('category')} />
   );
   const methodBlock = (
-    <View style={{ gap: 8 }}>
-      <AppText variant="smallStrong">{t('method.field')}</AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {methods.map((m) => (
-          <Chip
-            key={m.id}
-            label={m.name}
-            accessibilityLabel={`Bill method ${m.name}`}
-            leading={<MethodBadge name={m.name} kind={m.kind} size={20} color={m.id === methodId ? c.onAccent : c.text} />}
-            selected={m.id === methodId}
-            onPress={() => setMethodId(m.id)}
-          />
-        ))}
-      </View>
-    </View>
+    <SelectRow label={t('method.field')} value={selectedMethod ? methodLabel(selectedMethod.name) : t('methods.noMethod')}
+      leading={selectedMethod ? methodIcon(selectedMethod) : null}
+      open={picker === 'method'} onPress={() => setPicker('method')} />
   );
   const reliefBlock = (
-    <View style={{ gap: 8 }}>
-      <AppText variant="smallStrong">{t('relief.field')}</AppText>
-      <ReliefPicker reliefs={reliefs} value={reliefId} onChange={setReliefId} />
-    </View>
+    <ReliefPicker sideBySide reliefs={reliefs} value={reliefId} onChange={setReliefId} />
   );
   // Start and end are optional; each is a labelled row with a "Set date" button until a date is chosen.
   const dateRow = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
-    <View style={{ gap: 8 }}>
-      <Label text={`${label} (${t('bill.optional')})`} />
+    <FieldRow label={`${label} (${t('bill.optional')})`}>
       {on ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <DateField label={label} value={value} onChange={setValue} />
@@ -324,7 +291,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
           <Chip icon="calendar-outline" label={t('bill.setDate')} accessibilityLabel={`${t('bill.setDate')} ${label}`} onPress={() => setOn(true)} />
         </View>
       )}
-    </View>
+    </FieldRow>
   );
   const datesBlock = (
     <View style={{ gap: 14 }}>
@@ -380,52 +347,91 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     </View>
   );
 
-  const quickPicks = existing ? null : kind === 'subscription' ? (
-    <View style={{ gap: 8 }}>
-      <Label text={t('addflow.suggestions')} />
+  const suggestions = (dismiss: () => void) => (
+    <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {SUBSCRIPTIONS.map((b) => (
-          <Chip
-            key={b.id}
-            label={b.name}
-            accessibilityLabel={`Subscription ${b.name}`}
-            leading={<BrandBadge id={b.id} initials={b.initials} color={b.color} ink={b.ink} size={22} />}
-            selected={name === b.name}
+        {isLoan ? (
+          <>
+            {LOAN_TYPES.map((lt) => (
+              <Chip key={lt} label={t(`loans.type.${lt}`)}
+                leading={<BrandBadge {...brandForBill('', 'loan', lt)!} size={22} />}
+                selected={loanType === lt && name === t(`loans.type.${lt}`)}
+                onPress={() => { setLoanType(lt); setName(t(`loans.type.${lt}`)); dismiss(); }} />
+            ))}
+            {BNPL_PROVIDERS.map((provider) => (
+              <Chip key={provider.id} label={provider.name} accessibilityLabel={`Pay later ${provider.name}`}
+                leading={<BrandBadge id={provider.id} initials={provider.initials} color={provider.color} ink={provider.ink} size={22} />}
+                selected={loanType === 'bnpl' && name === provider.name}
+                onPress={() => { setLoanType('bnpl'); setName(provider.name); dismiss(); }} />
+            ))}
+          </>
+        ) : kind === 'subscription' ? SUBSCRIPTIONS.map((brand) => (
+          <Chip key={brand.id} label={brand.name} accessibilityLabel={`Subscription ${brand.name}`}
+            leading={<BrandBadge id={brand.id} initials={brand.initials} color={brand.color} ink={brand.ink} size={22} />}
+            selected={name === brand.name}
             onPress={() => {
-              setName(b.name);
+              setName(brand.name);
               setVariable(false);
-              const cat = categories.find((x) => x.name === b.category);
+              const cat = categories.find((item) => item.name === brand.category);
               if (cat) setCategoryId(cat.id);
-            }}
-          />
-        ))}
-      </View>
-      <AppText variant="small" tone="muted">{t('subscriptions.hint')}</AppText>
-    </View>
-  ) : (
-    <View style={{ gap: 8 }}>
-      <Label text={t('addflow.suggestions')} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {BILLERS.map((b) => (
-          <Chip
-            key={b.id}
-            label={b.name}
-            accessibilityLabel={`Biller ${b.name}`}
-            leading={<BrandBadge id={b.id} initials={b.initials} color={b.color} ink={b.ink} icon={b.icon} size={22} />}
-            selected={name === b.name}
+              dismiss();
+            }} />
+        )) : BILLERS.map((brand) => (
+          <Chip key={brand.id} label={brand.name} accessibilityLabel={`Biller ${brand.name}`}
+            leading={<BrandBadge id={brand.id} initials={brand.initials} color={brand.color} ink={brand.ink} icon={brand.icon} size={22} />}
+            selected={name === brand.name}
             onPress={() => {
-              setName(b.name);
-              setKind(b.kind);
-              setVariable(b.variable);
-              const cat = categories.find((x) => x.name === b.category);
+              setName(brand.name);
+              setKind(brand.kind);
+              setVariable(brand.variable);
+              const cat = categories.find((item) => item.name === brand.category);
               if (cat) setCategoryId(cat.id);
-            }}
-          />
+              dismiss();
+            }} />
         ))}
       </View>
-      <AppText variant="small" tone="muted">{t('billers.hint')}</AppText>
+      {isLoan ? null : <AppText variant="small" tone="muted">{t(kind === 'subscription' ? 'subscriptions.hint' : 'billers.hint')}</AppText>}
     </View>
   );
+
+  const pickerTitles: Record<Picker, string> = {
+    suggestions: t('addflow.suggestions'), category: t('addflow.category'), method: t('method.field'),
+    amountType: t('addflow.amountType'), schedule: t('loans.schedule'),
+  };
+  const pickerOptions = (dismiss: () => void) => {
+    if (picker === 'suggestions') return suggestions(dismiss);
+    const options = picker === 'category' ? categories.map((cat) => ({
+      key: cat.id, label: cat.name, accessibilityLabel: `Bill category ${cat.name}`, icon: categoryIcon(cat),
+      selected: cat.id === categoryId, select: () => setCategoryId(cat.id),
+    })) : picker === 'method' ? methods.map((method) => ({
+      key: method.id, label: methodLabel(method.name), accessibilityLabel: `Bill method ${method.name}`, icon: methodIcon(method),
+      selected: method.id === methodId, select: () => setMethodId(method.id),
+    })) : picker === 'amountType' ? ([false, true] as const).map((value) => ({
+      key: String(value), label: t(value ? 'commitments.type.variable' : 'commitments.type.fixed'),
+      hint: t(value ? 'commitments.type.variableHint' : 'commitments.type.fixedHint'),
+      selected: variable === value, select: () => setVariable(value),
+    })) : (['none', 'start', 'cycle'] as const).map((value) => ({
+      key: value, label: t(`loans.schedule.${value}`), selected: schedule === value, select: () => setSchedule(value),
+    }));
+    return (
+      <View style={{ gap: 4 }}>
+        {options.map((option) => (
+          <PressableScale key={option.key} accessibilityRole="button"
+            accessibilityLabel={'accessibilityLabel' in option ? option.accessibilityLabel : option.label}
+            accessibilityState={{ selected: option.selected }}
+            onPress={() => { option.select(); dismiss(); }}
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.control, backgroundColor: option.selected ? c.accentSoft : c.surface }}>
+            {'icon' in option ? option.icon : null}
+            <View style={{ flex: 1 }}>
+              <AppText variant="body">{option.label}</AppText>
+              {'hint' in option ? <AppText variant="small" tone="muted">{option.hint}</AppText> : null}
+            </View>
+            {option.selected ? <Ionicons name="checkmark" size={18} color={c.accent} /> : null}
+          </PressableScale>
+        ))}
+      </View>
+    );
+  };
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -505,140 +511,107 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   );
 
   return (
-    <Sheet
-      tall
-      visible={visible}
-      title={existing ? t('commitments.edit') : t(choosing ? 'commitments.add' : `addflow.screen.${flow}`)}
-      onClose={onClose}
-      onBack={!existing && !choosing ? () => setStep('choose') : undefined}
-      footer={footer}
-    >
-      {choosing ? chooser : (
-        <View style={{ gap: 18, padding: 16, borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-          {header}
-          {isLoan ? (
-            <>
-            <Section title={t('loans.sec.about')}>
-              {nameField}
-              <View style={{ gap: 8 }}>
-                <Label text={t('addflow.suggestions')} />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {LOAN_TYPES.map((lt) => (
-                    <Chip
-                      key={lt}
-                      label={t(`loans.type.${lt}`)}
-                      leading={<BrandBadge {...brandForBill('', 'loan', lt)!} size={22} />}
-                      selected={loanType === lt && name === t(`loans.type.${lt}`)}
-                      onPress={() => {
-                        setLoanType(lt);
-                        setName(t(`loans.type.${lt}`));
-                      }}
-                    />
-                  ))}
-                    {BNPL_PROVIDERS.map((p) => (
-                      <Chip
-                        key={p.id}
-                        label={p.name}
-                        accessibilityLabel={`Pay later ${p.name}`}
-                        leading={<BrandBadge id={p.id} initials={p.initials} color={p.color} ink={p.ink} size={22} />}
-                        selected={loanType === 'bnpl' && name === p.name}
-                        onPress={() => { setLoanType('bnpl'); setName(p.name); }}
-                      />
-                    ))}
-                </View>
-              </View>
-            </Section>
-            <Section title={t('loans.sec.amounts')}>
-              <AmountInput plain required label={t('loans.payment')} value={amountText} onChange={(text) => setAmountText(text)} />
-              <AmountInput plain label={t('loans.balance')} value={balanceText} onChange={(text) => setBalanceText(text)} />
-              <AmountInput plain label={t('loans.original')} value={originalText} onChange={(text) => setOriginalText(text)} />
-              <View style={{ gap: 8 }}>
-                <AppText variant="smallStrong">{t('loans.rate')}</AppText>
-                <TextInput
-                  accessibilityLabel={t('loans.rate')}
-                  value={rateText}
-                  onChangeText={(text) => setRateText(sanitizeNumber(text, 2))}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                  placeholderTextColor={c.muted}
-                  style={field}
-                />
-              </View>
-            </Section>
-            <Section title={t('loans.sec.schedule')}>
-              {billDayField}
-              {dayField}
-              <View style={{ gap: 8 }}>
-                <AppText variant="smallStrong">{t('loans.schedule')}</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {(['none', 'start', 'cycle'] as const).map((m) => (
-                    <Chip key={m} label={t(`loans.schedule.${m}`)} selected={schedule === m} onPress={() => setSchedule(m)} />
-                  ))}
-                </View>
-                {schedule === 'start' ? (
-                  <>
-                    <DateField label={t('loans.startDate')} value={loanStart} onChange={setLoanStart} />
-                    {isValidDate(loanStart) && instalmentNumber({ loanStart }, today) !== null ? (
-                      <AppText variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber({ loanStart }, today)! })}</AppText>
-                    ) : null}
-                  </>
-                ) : null}
-                {schedule === 'cycle' ? (
-                  <>
-                    <AppText variant="smallStrong">{t('loans.cycleNo')}</AppText>
+    <>
+      <Sheet
+        tall
+        visible={visible}
+        title={existing ? t('commitments.edit') : t(choosing ? 'commitments.add' : `addflow.screen.${flow}`)}
+        onClose={onClose}
+        onBack={!existing && !choosing ? () => setStep('choose') : undefined}
+        footer={footer}
+      >
+        {choosing ? chooser : (
+          <View style={{ gap: 18, padding: 16, borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+            {header}
+            {isLoan ? (
+              <>
+                <Section title={t('loans.sec.about')}>
+                  {nameField}
+                  {categoryBlock}
+                </Section>
+                <Section title={t('loans.sec.amounts')}>
+                  <AmountInput plain sideBySide required label={t('loans.payment')} value={amountText} onChange={(text) => setAmountText(text)} />
+                  <AmountInput plain sideBySide label={t('loans.balance')} value={balanceText} onChange={(text) => setBalanceText(text)} />
+                  <AmountInput plain sideBySide label={t('loans.original')} value={originalText} onChange={(text) => setOriginalText(text)} />
+                  <FieldRow label={t('loans.rate')}>
                     <TextInput
-                      accessibilityLabel={t('loans.cycleNo')}
-                      value={cycleText}
-                      onChangeText={(text) => setCycleText(sanitizeNumber(text, 0))}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      placeholder="1"
+                      accessibilityLabel={t('loans.rate')}
+                      value={rateText}
+                      onChangeText={(text) => setRateText(sanitizeNumber(text, 2))}
+                      keyboardType="decimal-pad"
+                      placeholder="0"
                       placeholderTextColor={c.muted}
                       style={field}
                     />
-                    <AppText variant="small" tone="muted">{t('loans.cycleHint')}</AppText>
-                  </>
-                ) : null}
+                  </FieldRow>
+                </Section>
+                <Section title={t('loans.sec.schedule')}>
+                  {billDayField}
+                  {dayField}
+                  {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
+                  <View style={{ gap: 8 }}>
+                    <SelectRow label={t('loans.schedule')} value={t(`loans.schedule.${schedule}`)}
+                      open={picker === 'schedule'} onPress={() => setPicker('schedule')} />
+                    {schedule === 'start' ? (
+                      <>
+                        <FieldRow label={t('loans.startDate')}>
+                          <DateField label={t('loans.startDate')} value={loanStart} onChange={setLoanStart} />
+                        </FieldRow>
+                        {isValidDate(loanStart) && instalmentNumber({ loanStart }, today) !== null ? (
+                          <AppText variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber({ loanStart }, today)! })}</AppText>
+                        ) : null}
+                      </>
+                    ) : null}
+                    {schedule === 'cycle' ? (
+                      <>
+                        <FieldRow label={t('loans.cycleNo')}>
+                          <TextInput
+                            accessibilityLabel={t('loans.cycleNo')}
+                            value={cycleText}
+                            onChangeText={(text) => setCycleText(sanitizeNumber(text, 0))}
+                            keyboardType="number-pad"
+                            maxLength={3}
+                            placeholder="1"
+                            placeholderTextColor={c.muted}
+                            style={field}
+                          />
+                        </FieldRow>
+                        <AppText variant="small" tone="muted">{t('loans.cycleHint')}</AppText>
+                      </>
+                    ) : null}
+                  </View>
+                </Section>
+                {datesBlock}
+                {moreOptions}
+              </>
+            ) : (
+              <>
+                {nameField}
+                {categoryBlock}
+                <SelectRow label={t('addflow.amountType')} value={t(variable ? 'commitments.type.variable' : 'commitments.type.fixed')}
+                  open={picker === 'amountType'} onPress={() => setPicker('amountType')} />
+                <AmountInput plain sideBySide required label={t(variable ? 'commitments.estimate' : 'common.amount')} value={amountText} onChange={(text) => setAmountText(text)} />
+                {billDayField}
+                {dayField}
+                {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
+                <SelectRow label={t('addflow.repeat')} value={t('addflow.monthly')} />
+                {datesBlock}
+                {moreOptions}
+              </>
+            )}
+            {existing ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <AppText variant="bodyStrong">{t('commitments.active')}</AppText>
+                <Toggle accessibilityLabel={t('commitments.active')} value={active} onValueChange={setActive} />
               </View>
-            </Section>
-              {categoryBlock}
-              {datesBlock}
-              {moreOptions}
-            </>
-          ) : (
-            <>
-              {nameField}
-              {quickPicks}
-              {categoryBlock}
-              <View style={{ gap: 8 }}>
-                <Label text={t('commitments.type')} />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Chip icon="lock-closed-outline" label={t('commitments.type.fixed')} selected={!variable} onPress={() => setVariable(false)} />
-                  <Chip icon="pulse-outline" label={t('commitments.type.variable')} selected={variable} onPress={() => setVariable(true)} />
-                </View>
-                <AppText variant="small" tone="muted">
-                  {t(variable ? 'commitments.type.variableHint' : 'commitments.type.fixedHint')}
-                </AppText>
-              </View>
-              <AmountInput plain required label={t(variable ? 'commitments.estimate' : 'common.amount')} value={amountText} onChange={(text) => setAmountText(text)} />
-              {billDayField}
-              {dayField}
-              <View style={{ gap: 8 }}>
-                <Label text={t('addflow.repeat')} />
-                <SelectRow accessibilityLabel={t('addflow.repeat')} icon="repeat-outline" value={t('addflow.monthly')} />
-              </View>
-              {datesBlock}
-              {moreOptions}
-            </>
-          )}
-          {existing ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <AppText variant="bodyStrong">{t('commitments.active')}</AppText>
-              <Toggle accessibilityLabel={t('commitments.active')} value={active} onValueChange={setActive} />
-            </View>
-          ) : null}
-        </View>
-      )}
-    </Sheet>
+            ) : null}
+          </View>
+        )}
+      </Sheet>
+      <Sheet visible={visible && picker !== null} title={picker ? pickerTitles[picker] : ''}
+        onClose={() => setPicker(null)}>
+        {pickerOptions}
+      </Sheet>
+    </>
   );
 }

@@ -20,11 +20,16 @@ async function openAdd(db: Awaited<ReturnType<typeof freshDb>>, card: 'Bills' | 
   await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${card.replace('/', '\\/')}\\.`) }));
 }
 
+const openSuggestions = () => fireEvent.press(screen.getByRole('button', { name: 'Suggestions' }));
+
 describe('biller presets', () => {
   test('picking TNB fills the name and makes the amount change monthly', async () => {
     const db = await freshDb();
     await openAdd(db);
+    expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Biller TNB electricity' }));
+    expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
     expect(screen.getByLabelText('Name').props.value).toBe('TNB electricity');
     expect(screen.getByLabelText('Estimated amount')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '150');
@@ -39,6 +44,7 @@ describe('biller presets', () => {
   test('the Subscription type has its own quick picks, which set the kind and category', async () => {
     const db = await freshDb();
     await openAdd(db, 'Subscription');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Subscription Netflix' }));
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
@@ -52,6 +58,7 @@ describe('biller presets', () => {
   test('Subscription suggestions appear together without type filters', async () => {
     const db = await freshDb();
     await openAdd(db, 'Subscription');
+    await openSuggestions();
     expect(screen.getByRole('button', { name: 'Subscription Netflix' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cloud storage' })).toBeNull();
@@ -65,6 +72,7 @@ describe('biller presets', () => {
   test('bill suggestions include all types immediately without type filters', async () => {
     const db = await freshDb();
     await openAdd(db);
+    await openSuggestions();
     expect(screen.queryByRole('button', { name: 'Utilities' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Internet' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Biller TNB electricity' })).toBeTruthy();
@@ -75,6 +83,7 @@ describe('biller presets', () => {
   test('changing commitment type clears the previous name, while returning to the same type keeps it', async () => {
     const db = await freshDb();
     await openAdd(db, 'Subscription');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Subscription Google One' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Subscription\./ }));
@@ -82,6 +91,7 @@ describe('biller presets', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Loan \/ Instalment\./ }));
     expect(screen.getByLabelText('Name').props.value).toBe('');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Home loan' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
@@ -107,13 +117,14 @@ describe('biller presets', () => {
     await waitFor(() => expect(screen.getByText('Water')).toBeTruthy());
     await fireEvent.press(screen.getByText('Water'));
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
-    expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Suggestions' })).toBeNull();
   });
 });
 
 describe('loans', () => {
   async function addPtptn(db: Awaited<ReturnType<typeof freshDb>>) {
     await openAdd(db, 'Loan / Instalment');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'PTPTN' }));
     expect(screen.getByLabelText('Name').props.value).toBe('PTPTN');
     await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '200');
@@ -172,9 +183,11 @@ describe('loans', () => {
   test('pay later providers fill in the name', async () => {
     const db = await freshDb();
     await openAdd(db, 'Loan / Instalment');
-    expect(screen.getByText('Suggestions')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay later Atome' })).toBeNull();
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay later Atome' }));
     expect(screen.getByLabelText('Name').props.value).toBe('Atome');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay later ShopeePayLater' }));
     expect(screen.getByLabelText('Name').props.value).toBe('ShopeePayLater');
   });
@@ -182,16 +195,22 @@ describe('loans', () => {
   test('every loan suggestion replaces the current name and only the chosen suggestion is selected', async () => {
     const db = await freshDb();
     await openAdd(db, 'Loan / Instalment');
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay later Grab PayLater' }));
     expect(screen.getByLabelText('Name').props.value).toBe('Grab PayLater');
     for (const label of ['Home loan', 'Car loan', 'PTPTN', 'Personal loan', 'Pay later', 'Installment']) {
+      await openSuggestions();
       await fireEvent.press(screen.getByRole('button', { name: label }));
       expect(screen.getByLabelText('Name').props.value).toBe(label);
+      await openSuggestions();
       expect(screen.getByRole('button', { name: label }).props.accessibilityState.selected).toBe(true);
       expect(screen.getByRole('button', { name: 'Pay later Grab PayLater' }).props.accessibilityState.selected).toBe(false);
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
     }
+    await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay later Atome' }));
     expect(screen.getByLabelText('Name').props.value).toBe('Atome');
+    await openSuggestions();
     expect(screen.getByRole('button', { name: 'Pay later' }).props.accessibilityState.selected).toBe(false);
   });
 

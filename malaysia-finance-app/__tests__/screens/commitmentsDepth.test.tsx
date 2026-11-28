@@ -225,6 +225,7 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill category Kesihatan' }));
     await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Paid with' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill method Credit card' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tax relief' }));
     await fireEvent.changeText(screen.getByLabelText('Search reliefs'), 'life insurance');
@@ -246,7 +247,8 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     expect(screen.getByRole('button', { name: 'Bill category Kesihatan' })).toBeSelected();
-    expect(screen.getByRole('button', { name: 'Bill method Credit card' })).toBeSelected();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+    expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'Credit card' });
     expect(screen.getAllByText('Life insurance / family takaful / extra voluntary EPF').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Record automatically on the due date').props.value).toBe(true);
   });
@@ -329,6 +331,7 @@ describe('Bills: fixed or changes monthly', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add commitment' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Amount type' }));
     expect(screen.getByRole('button', { name: 'Fixed amount' })).toBeSelected();
     expect(screen.getByLabelText('Record automatically on the due date')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Changes monthly' }));

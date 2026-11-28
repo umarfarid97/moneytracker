@@ -27,67 +27,72 @@ type Props = {
   required?: boolean;
   /** A flat form field like the other inputs in a form: 50 high, thin border, no shadow, a label in the form's style. */
   plain?: boolean;
+  sideBySide?: boolean;
 };
 
-export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, placeholder, required = false, plain = false }: Props) {
+export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, placeholder, required = false, plain = false, sideBySide = false }: Props) {
   const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const invalid = value.trim() !== '' && parseRM(value) === null;
   return (
     <View style={{ gap: compact ? 4 : 8 }}>
-      {plain ? (
-        <AppText variant="smallStrong">
-          {label}
-          {required ? <AppText variant="smallStrong" color={c.negative}> *</AppText> : null}
-        </AppText>
-      ) : (
-        <AppText variant="eyebrow" tone="muted">
-          {label}
-          {required ? <AppText variant="eyebrow" color={c.negative}> *</AppText> : null}
-        </AppText>
-      )}
-      <View
-        style={[
-          {
-            height: plain ? 50 : large ? 88 : compact ? 56 : 64,
-            borderRadius: plain ? radius.control : radius.control + 2,
-            backgroundColor: c.surface,
-            borderWidth: plain ? 1 : 1.5,
-            borderColor: invalid ? c.negative : focused ? c.accent : plain ? c.control : c.border,
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 16,
-            gap: 10,
-          },
-          plain ? null : elevation(scheme),
-        ]}
-      >
-        <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <AppText variant="smallStrong" color={c.accentInk}>RM</AppText>
-        </View>
-        <TextInput
-          accessibilityLabel={label}
-          autoFocus={autoFocus}
-          value={value}
-          onChangeText={(raw) => {
-            if (impliedCents) {
-              const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
-              const padded = digits.padStart(3, '0');
-              const text = digits === '' ? '' : `${padded.slice(0, -2)}.${padded.slice(-2)}`;
+      <View style={sideBySide ? { gap: 10, flexDirection: 'row', alignItems: 'center' } : { gap: compact ? 4 : 8 }}>
+        {plain ? (
+          <AppText variant="smallStrong" style={sideBySide ? { flex: 2 } : undefined}>
+            {label}
+            {required ? <AppText variant="smallStrong" color={c.negative}> *</AppText> : null}
+          </AppText>
+        ) : (
+          <AppText variant="eyebrow" tone="muted">
+            {label}
+            {required ? <AppText variant="eyebrow" color={c.negative}> *</AppText> : null}
+          </AppText>
+        )}
+        <View
+          style={[
+            {
+              flex: sideBySide ? 3 : undefined,
+              minWidth: 0,
+              height: plain ? 50 : large ? 88 : compact ? 56 : 64,
+              borderRadius: plain ? radius.control : radius.control + 2,
+              backgroundColor: c.surface,
+              borderWidth: plain ? 1 : 1.5,
+              borderColor: invalid ? c.negative : focused ? c.accent : plain ? c.control : c.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: sideBySide ? 8 : 16,
+              gap: 10,
+            },
+            plain ? null : elevation(scheme),
+          ]}
+        >
+          <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
+            <AppText variant="smallStrong" color={c.accentInk}>RM</AppText>
+          </View>
+          <TextInput
+            accessibilityLabel={label}
+            autoFocus={autoFocus}
+            value={value}
+            onChangeText={(raw) => {
+              if (impliedCents) {
+                const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+                const padded = digits.padStart(3, '0');
+                const text = digits === '' ? '' : `${padded.slice(0, -2)}.${padded.slice(-2)}`;
+                onChange(text, parseRM(text));
+                return;
+              }
+              const text = sanitizeNumber(raw);
               onChange(text, parseRM(text));
-              return;
-            }
-            const text = sanitizeNumber(raw);
-            onChange(text, parseRM(text));
-          }}
-          keyboardType={impliedCents ? 'number-pad' : 'decimal-pad'}
-          inputMode={impliedCents ? 'numeric' : 'decimal'}
-          placeholder={placeholder ?? t('amount.placeholder')}
-          placeholderTextColor={plain ? c.muted : c.control}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          style={[{ flex: 1, minWidth: 0, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}
-        />
+            }}
+            keyboardType={impliedCents ? 'number-pad' : 'decimal-pad'}
+            inputMode={impliedCents ? 'numeric' : 'decimal'}
+            placeholder={placeholder ?? t('amount.placeholder')}
+            placeholderTextColor={plain ? c.muted : c.control}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={[{ flex: 1, minWidth: 0, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}
+          />
+        </View>
       </View>
       {invalid ? (
         <AppText variant="small" tone="negative">
