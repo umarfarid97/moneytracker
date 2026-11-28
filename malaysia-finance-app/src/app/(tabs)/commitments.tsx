@@ -5,9 +5,10 @@ import {
   applyBillChange, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, payMode, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
-import { longDate, monthLabel, shortDate } from '@/domain/dates';
+import { daysUntil, nextScheduledDue } from '@/domain/commitments';
+import { addDays, dayMonth, longDate, monthLabel, shortDate } from '@/domain/dates';
 import {
-  activeMonthly, instalmentNumber, isPaidOff, loanBalance, loanProgress, nextPayment, totalOwed, type LoanProgress,
+  activeMonthly, instalmentNumber, loanBalance, loanProgress, nextPayment, totalOwed, type LoanProgress,
 } from '@/domain/loanTracker';
 import { formatRM } from '@/domain/money';
 import type { Commitment, CommitmentKind } from '@/domain/types';
@@ -18,6 +19,7 @@ import { useCommitments } from '@/hooks/useCommitments';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useShowPending } from '@/hooks/useShowPending';
 import { useToday } from '@/hooks/useToday';
+import { shortMonthName } from '@/i18n/content';
 import { t } from '@/i18n/t';
 import { AppText } from '@/ui/AppText';
 import { BrandBadge } from '@/ui/BrandBadge';
@@ -60,7 +62,7 @@ function loanLine(p: LoanProgress): string {
   return parts.join(' · ');
 }
 
-function statusLabel(s: BillStatus): string {
+function statusLabel(s: BillStatus, paidDate: string | null, payableDate: string | null): string {
   switch (s.state) {
     case 'due':
       return t('commitments.dueToday');
@@ -71,7 +73,10 @@ function statusLabel(s: BillStatus): string {
     case 'ended':
       return t('commitments.ended');
     case 'paid':
-      return s.days === 1 ? t('commitments.paidNextTomorrow') : t('commitments.paidNext', { days: s.days });
+      const month = shortMonthName(Number(paidDate?.slice(5, 7) ?? s.dueDate.slice(5, 7)));
+      return payableDate === null
+        ? t('commitments.paidMonth', { month })
+        : t('commitments.paidNext', { month, date: dayMonth(payableDate) });
     default:
       return s.days === 1 ? t('commitments.dueTomorrow') : t('commitments.dueIn', { days: s.days });
   }
@@ -95,11 +100,19 @@ export default function Commitments() {
 
   const rows = useMemo(() => {
     const withStatus = data.map((item) => {
-      const base = billStatus({ commitment: item, today, paidDueDates: paidDueDatesFor(item.id, expenses) });
+      const paidDates = paidDueDatesFor(item.id, expenses);
+      const base = billStatus({ commitment: item, today, paidDueDates: paidDates });
       const loan = loanProgress(item, expenses, base.dueDate);
       // A loan with nothing left to pay stops being due; it sits at the bottom as paid off.
       const status: BillStatus = loan?.paidOff && item.active ? { ...base, state: 'paused' } : base;
-      return { item, status, loan };
+      const canRecord = status.state !== 'paused' && status.state !== 'ended';
+      let payableDate = canRecord ? status.dueDate : null;
+      const paid = new Set(paidDates);
+      while (payableDate !== null && paid.has(payableDate)) {
+        payableDate = nextScheduledDue(item, addDays(payableDate, 1));
+      }
+      const paidDate = paidDates.filter((date) => date <= status.dueDate).sort().at(-1) ?? null;
+      return { item, status, loan, payableDate, paidDate };
     });
     return withStatus.sort((a, b) => {
       const byState = RANK[a.status.state] - RANK[b.status.state];
@@ -135,7 +148,15 @@ export default function Commitments() {
     setPay((p) => ({ open: true, bill, dueDate, nonce: p.nonce + 1 }));
   const closePay = () => setPay((p) => ({ ...p, open: false }));
 
-  const renderRow = ({ item, status, loan }: (typeof rows)[number]): ReactNode => {
+  const attention = rows.filter(({ item, payableDate }) =>
+    (filter === 'all' || item.kind === filter) &&
+    payableDate !== null && daysUntil(payableDate, today) <= 7,
+  ).sort((a, b) => (a.payableDate ?? '').localeCompare(b.payableDate ?? ''));
+  const editingPaymentDate = rows.find((row) => row.item.id === sheet.editing?.id)?.payableDate ?? null;
+
+  const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
+            const label = statusLabel(status, paidDate, payableDate);
+            const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
             const mode = payMode({ commitment: item, status, today, startDay });
             const late = status.state === 'overdue';
             return (
@@ -172,8 +193,8 @@ export default function Commitments() {
                     {loan?.paidOff
                       ? t('loans.paidOff')
                       : item.variable
-                        ? `${statusLabel(status)} · ${t('commitments.varies')}`
-                        : `${statusLabel(status)}${loan ? ` · ${shortDate(status.dueDate)}` : ''}`}
+                        ? `${label} · ${t('commitments.varies')}`
+                        : `${label}${loan && status.state !== 'paid' ? ` · ${shortDate(status.dueDate)}` : ''}`}
                   </AppText>
                   {item.startsOn !== null && item.startsOn > today ? (
                     <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
@@ -193,7 +214,7 @@ export default function Commitments() {
                 </Pressable>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
                   <AppText variant="bodyStrong">
-                    {item.variable ? `~${formatRM(billEstimate(item, expenses))}` : formatRM(item.amount)}
+                    {lastPaid !== null ? t('commitments.lastPaidAmount', { amount: formatRM(lastPaid) }) : item.variable ? `~${formatRM(item.amount)}` : formatRM(item.amount)}
                   </AppText>
                   {mode === 'now' && item.id > 0 ? (
                     <PressableScale
@@ -279,6 +300,23 @@ export default function Commitments() {
         <AppText variant="small" tone="muted" style={{ flex: 1 }}>{t('commitments.showPending')}</AppText>
         <Toggle accessibilityLabel={t('commitments.showPending')} value={showPending} onValueChange={setShowPending} />
       </View>
+      {attention.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <AppText variant="section">{t('commitments.needsAttention')}</AppText>
+          {attention.map(({ item, status, paidDate, payableDate }) => (
+            <PressableScale
+              key={item.id}
+              accessibilityRole="button"
+              onPress={() => openSheet(item)}
+              style={{ backgroundColor: c.surface, borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 10 }}
+            >
+              <AppText variant="smallStrong" tone={status.state === 'overdue' ? 'negative' : undefined}>
+                {`${item.name} · ${statusLabel(status, paidDate, payableDate)}`}
+              </AppText>
+            </PressableScale>
+          ))}
+        </View>
+      ) : null}
       {rows.length === 0 ? (
         <EmptyState icon="calendar-outline" text={t('commitments.none')} hint={t('commitments.noneHint')} />
       ) : (
@@ -310,6 +348,11 @@ export default function Commitments() {
           if (sheet.editing) await update(applyBillChange(sheet.editing, { ...sheet.editing, ...input }, today));
           else await add(input);
         }}
+        onRecordPayment={sheet.editing && editingPaymentDate !== null ? () => {
+          if (!sheet.editing) return;
+          closeSheet();
+          openPay(sheet.editing, editingPaymentDate);
+        } : undefined}
         onDelete={sheet.editing ? async () => {
           const bill = sheet.editing!;
           const ok = await confirmDelete(
@@ -325,6 +368,7 @@ export default function Commitments() {
         bill={pay.bill}
         lastPaid={pay.bill ? lastPaidFor(pay.bill.id, expenses) : null}
         suggested={pay.bill ? nextPayment(pay.bill, loanBalance(pay.bill, expenses)) : null}
+        dueDate={pay.dueDate}
         today={today}
         startDay={startDay}
         onClose={closePay}

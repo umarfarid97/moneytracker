@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { clampPaymentDate } from '@/domain/bills';
 import { periodKey, periodLabel } from '@/domain/budgetPeriod';
+import { dayMonth } from '@/domain/dates';
 import { formatRM, parseRM, senToInput } from '@/domain/money';
 import type { Commitment } from '@/domain/types';
 import { t } from '@/i18n/t';
@@ -22,6 +23,7 @@ type Props = {
   lastPaid?: number | null;
   /** Amount to start with when it is not the bill's usual one (the last payment of a loan is smaller). */
   suggested?: number | null;
+  dueDate: string | null;
   today: string;
   startDay: number;
   onClose: () => void;
@@ -30,7 +32,7 @@ type Props = {
 };
 
 /** Confirms a payment; the amount starts as the bill's usual amount and can be changed. Mount with a fresh `key` per bill. */
-export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null, today, startDay, onClose, onConfirm }: Props) {
+export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null, dueDate, today, startDay, onClose, onConfirm }: Props) {
   const [date, setDate] = useState(today);
   // A bill that changes monthly starts empty: the amount has to come from this month's bill.
   const [amountText, setAmountText] = useState(bill && !bill.variable ? senToInput(suggested ?? bill.amount) : '');
@@ -80,6 +82,9 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
                 ].filter(Boolean).join(' ')
               : t('commitments.markPaidFor', { name: bill.name, amount: formatRM(suggested ?? bill.amount) })}
           </AppText>
+        ) : null}
+        {dueDate !== null ? (
+          <AppText variant="smallStrong">{t('commitments.paymentDates', { due: dayMonth(dueDate), paid: dayMonth(date) })}</AppText>
         ) : null}
         <AmountInput label={t('common.amount')} value={amountText} onChange={(text) => setAmountText(text)} />
         {methods.length > 0 ? (

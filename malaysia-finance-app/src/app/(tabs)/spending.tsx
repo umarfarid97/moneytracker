@@ -397,6 +397,7 @@ export default function Spending() {
         bill={pay.bill?.commitment ?? null}
         lastPaid={pay.bill ? lastPaidFor(pay.bill.commitment.id, expenses) : null}
         suggested={pay.bill ? nextPayment(pay.bill.commitment, loanBalance(pay.bill.commitment, expenses)) : null}
+        dueDate={pay.bill?.dueDate ?? null}
         today={today}
         startDay={profile.budgetStartDay}
         onClose={() => setPay((p) => ({ ...p, bill: null }))}
