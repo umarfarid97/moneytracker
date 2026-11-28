@@ -11,6 +11,15 @@ const bill = (over: Partial<Commitment> = {}): Commitment => ({
 const pending = (list: Commitment[], expenses: Expense[] = [], today = '2026-10-24', startDay = 1) =>
   pendingBills({ commitments: list, expenses, today, startDay });
 
+test('offers a bill from the issue date through late payment', () => {
+  const commitment = bill({ dayOfMonth: 29, billDayOfMonth: 24 });
+  const on = (today: string) => pendingBills({ commitments: [commitment], expenses: [], today, startDay: 1 });
+  expect(on('2026-10-23')).toHaveLength(0);
+  expect(on('2026-10-24')).toHaveLength(1);
+  expect(on('2026-10-29')).toHaveLength(1);
+  expect(on('2026-10-30')[0]).toMatchObject({ overdue: true, dueDate: '2026-10-29' });
+});
+
 describe('pendingBills', () => {
   test('lists unpaid bills due this period and overdue ones, oldest due date first', () => {
     const list = [bill({ id: 1, name: 'Soon', dayOfMonth: 30 }), bill({ id: 2, name: 'Late', dayOfMonth: 20 })];

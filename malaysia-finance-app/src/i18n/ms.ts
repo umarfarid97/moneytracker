@@ -107,6 +107,8 @@ export const ms: Record<StringKey, string> = {
   'commitments.paidNext': 'Seterusnya {date}',
   'commitments.paidMonth': '{month} dibayar',
   'commitments.changeSettings': 'Ubah tetapan',
+  'commitments.paymentOpens': 'Anda boleh merekod bayaran mulai {date}.',
+  'commitments.paymentBeforeBill': 'Pilih tarikh bayaran pada atau selepas tarikh bil.',
   'commitments.recordPayment': 'Rekod bayaran',
   'commitments.paymentDates': 'Perlu dibayar {due} · Dibayar {paid}',
   'commitments.lastPaidLabel': 'Bayaran terakhir',

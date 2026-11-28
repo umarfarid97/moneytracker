@@ -14,6 +14,7 @@ import { Chip } from '@/ui/Chip';
 import { MethodBadge } from '@/ui/MethodBadge';
 import { Sheet } from '@/ui/Sheet';
 import { usePaymentMethods } from '@/hooks/usePaymentMethods';
+import { radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 type Props = {
@@ -44,7 +45,10 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
   const [busy, setBusy] = useState(false);
   const amount = parseRM(amountText);
   const billDate = bill && dueDate !== null ? billDateForDueDate(bill, dueDate) : null;
-  const valid = amount !== null && amount > 0;
+  const beforeBillDate = billDate !== null && date < billDate;
+  const paymentPeriod = periodKey(date, startDay);
+  const duePeriod = dueDate === null ? null : periodKey(dueDate, startDay);
+  const valid = amount !== null && amount > 0 && !beforeBillDate;
 
   async function confirm() {
     if (!valid || amount === null || busy) return;
@@ -112,9 +116,20 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
             <View style={{ flexDirection: 'row' }}>
               <DateField label={t('commitments.payDate')} value={date} onChange={(d) => setDate(clampPaymentDate(d, today))} />
             </View>
-            {periodKey(date, startDay) !== periodKey(today, startDay) ? (
+            {beforeBillDate ? (
+              <AppText variant="small" tone="negative">{t('commitments.paymentBeforeBill')}</AppText>
+            ) : duePeriod !== null && paymentPeriod < duePeriod ? (
+              <View style={{ backgroundColor: `${c.warning}18`, borderRadius: radius.sm, padding: 10 }}>
+                <AppText variant="small" accessibilityLiveRegion="polite">
+                  {t('commitments.earlyPaymentPeriod', {
+                    paymentPeriod: periodLabel(paymentPeriod, startDay),
+                    duePeriod: periodLabel(duePeriod, startDay),
+                  })}
+                </AppText>
+              </View>
+            ) : paymentPeriod !== periodKey(today, startDay) ? (
               <AppText variant="small" tone="muted">
-                {t('commitments.payDateHint', { period: periodLabel(periodKey(date, startDay), startDay) })}
+                {t('commitments.payDateHint', { period: periodLabel(paymentPeriod, startDay) })}
               </AppText>
             ) : null}
           </View>

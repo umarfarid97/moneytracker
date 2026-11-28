@@ -107,6 +107,8 @@ export const en = {
   'commitments.paidNext': 'Next due {date}',
   'commitments.paidMonth': '{month} paid',
   'commitments.changeSettings': 'Change settings',
+  'commitments.paymentOpens': 'You can record a payment from {date}.',
+  'commitments.paymentBeforeBill': 'Choose a payment date on or after the bill date.',
   'commitments.recordPayment': 'Record payment',
   'commitments.paymentDates': 'Due {due} · Paid {paid}',
   'commitments.lastPaidLabel': 'Last paid',

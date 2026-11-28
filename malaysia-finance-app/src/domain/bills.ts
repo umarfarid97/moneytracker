@@ -26,6 +26,11 @@ export function billDateForDueDate(
   return previousDueDate(billDayOfMonth, statementMonthEnd);
 }
 
+export function isBillReleased(schedule: Pick<Commitment, 'billDayOfMonth' | 'dayOfMonth'>, dueDate: string, date: string): boolean {
+  const billDate = billDateForDueDate(schedule, dueDate);
+  return billDate === null || date >= billDate;
+}
+
 export type BillState = 'paused' | 'upcoming' | 'due' | 'overdue' | 'paid' | 'ended';
 export type BillStatus = {
   state: BillState;
@@ -125,7 +130,7 @@ export function applyBillChange(old: Commitment | null, next: Commitment, today:
 /**
  * What the bill list offers for a bill's next payment:
  * - `now`: due today, overdue, or due later in the current budget period: Mark paid.
- * - `wait`: not started yet, or due in a later budget period: a muted date, no button.
+ * - `wait`: not started or issued yet, or due in a later budget period.
  * - `none`: nothing to pay (paused, ended or already paid).
  */
 export type PayMode = 'now' | 'wait' | 'none';
@@ -134,7 +139,7 @@ export function payMode(i: { commitment: Commitment; status: BillStatus; today: 
   const { commitment: c, status, today, startDay } = i;
   if (status.state === 'due' || status.state === 'overdue') return 'now';
   if (status.state !== 'upcoming') return 'none';
-  if (c.startsOn !== null && c.startsOn > today) return 'wait';
+  if ((c.startsOn !== null && c.startsOn > today) || !isBillReleased(c, status.dueDate, today)) return 'wait';
   return periodKey(status.dueDate, startDay) <= periodKey(today, startDay) ? 'now' : 'wait';
 }
 

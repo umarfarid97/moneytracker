@@ -151,6 +151,10 @@ export default function Commitments() {
   const closePay = () => setPay((p) => ({ ...p, open: false }));
 
   const selected = rows.find(({ item }) => item.id === actionId);
+  const selectedBillDate = selected && selected.payableDate !== null
+    ? billDateForDueDate(selected.item, selected.payableDate)
+    : null;
+  const awaitingBill = selectedBillDate !== null && selectedBillDate > today;
   const closeActions = () => setActionId(null);
 
   const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
@@ -315,13 +319,16 @@ export default function Commitments() {
           <View style={{ gap: 8 }}>
             <Button
               title={t('commitments.recordPayment')}
-              disabled={selected.payableDate === null}
+              disabled={selected.payableDate === null || awaitingBill}
               onPress={() => {
-                if (selected.payableDate === null) return;
+                if (selected.payableDate === null || awaitingBill) return;
                 closeActions();
                 openPay(selected.item, selected.payableDate);
               }}
             />
+            {awaitingBill ? (
+              <AppText variant="small" tone="muted">{t('commitments.paymentOpens', { date: dayMonth(selectedBillDate) })}</AppText>
+            ) : null}
             <Button
               title={t('commitments.changeSettings')}
               variant="secondary"

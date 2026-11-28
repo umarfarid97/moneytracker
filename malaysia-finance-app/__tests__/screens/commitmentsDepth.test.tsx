@@ -158,6 +158,18 @@ describe('Bills: mark paid', () => {
 });
 
 describe('Bills: sheet fields', () => {
+  test('shows when a bill is issued and disables payment until that day', async () => {
+    const db = await freshDb();
+    await bill(db, { name: 'Electricity', amount: 5000, day: 5, start: '2026-10-20' });
+    await db.run('UPDATE commitments SET bill_day_of_month = 28');
+    await renderWithData(db, <Commitments />);
+    await waitFor(() => expect(screen.getByText('Electricity')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Electricity'));
+    expect(screen.getByRole('button', { name: 'Record payment' })).toBeDisabled();
+    expect(screen.getByText('You can record a payment from 28 Oct.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change settings' })).toBeEnabled();
+  });
+
   test('stores and displays the bill date separately from the payment deadline', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Electricity', amount: 5000, day: 5, start: '2026-10-20' });
@@ -165,15 +177,17 @@ describe('Bills: sheet fields', () => {
     await waitFor(() => expect(screen.getByText('Electricity')).toBeTruthy());
     await fireEvent.press(screen.getByText('Electricity'));
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
-    await fireEvent.changeText(screen.getByLabelText('Bill day each month'), '28');
+    await fireEvent.changeText(screen.getByLabelText('Bill day each month'), '24');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByText('Bill date 28 Oct')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Bill date 24 Oct')).toBeTruthy());
     expect(screen.getByText('Due 5 Nov')).toBeTruthy();
-    expect(await db.get('SELECT bill_day_of_month, day_of_month FROM commitments')).toEqual({ bill_day_of_month: 28, day_of_month: 5 });
+    expect(await db.get('SELECT bill_day_of_month, day_of_month FROM commitments')).toEqual({ bill_day_of_month: 24, day_of_month: 5 });
     await fireEvent.press(screen.getByText('Electricity'));
     await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
-    expect(screen.getAllByText('Bill date 28 Oct')).toHaveLength(2);
+    expect(screen.getAllByText('Bill date 24 Oct')).toHaveLength(2);
     expect(screen.getByText('Due 5 Nov · Paid 24 Oct')).toBeTruthy();
+    expect(screen.getByText('This payment will count in October 2026 Spending and mark the bill due in November 2026 as paid.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm paid' })).toBeEnabled();
   });
 
   test('a new bill saves category, payment method, relief tag, automatic recording and its start date', async () => {
