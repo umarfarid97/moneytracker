@@ -252,25 +252,27 @@ export default function AddExpense() {
         </View>
       </PressableScale>
       <Sheet title={title} visible={openPicker === kind} onClose={() => setOpenPicker(null)}>
-        <View style={{ gap: 4 }}>
-          {options.map((option) => (
-            <PressableScale
-              key={option.id}
-              accessibilityRole="button"
-              accessibilityLabel={option.label}
-              accessibilityState={{ selected: option.selected }}
-              onPress={() => {
-                option.select();
-                setOpenPicker(null);
-              }}
-              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: option.selected ? c.accentSoft : c.surface }}
-            >
-              {option.icon}
-              <AppText variant="body" style={{ flex: 1 }}>{option.label}</AppText>
-              {option.selected ? <Ionicons name="checkmark" color={c.accent} size={18} /> : null}
-            </PressableScale>
-          ))}
-        </View>
+        {(dismiss) => (
+          <View style={{ gap: 4 }}>
+            {options.map((option) => (
+              <PressableScale
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: option.selected }}
+                onPress={() => {
+                  option.select();
+                  dismiss();
+                }}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: option.selected ? c.accentSoft : c.surface }}
+              >
+                {option.icon}
+                <AppText variant="body" style={{ flex: 1 }}>{option.label}</AppText>
+                {option.selected ? <Ionicons name="checkmark" color={c.accent} size={18} /> : null}
+              </PressableScale>
+            ))}
+          </View>
+        )}
       </Sheet>
     </View>
   );

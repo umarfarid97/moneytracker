@@ -1,8 +1,8 @@
 import { ReduceMotion } from 'react-native-reanimated';
 
 export const MOTION = {
-  pressIn: 90, pressOut: 140, change: 180, screen: 200, sheet: 220,
-  dismiss: 160, reorder: 160, progress: 280,
+  pressIn: 90, pressOut: 140, change: 180, screen: 200, sheet: 300,
+  dismiss: 220, reorder: 160, progress: 280,
 } as const;
 
 export function motionEase(value: number): number {

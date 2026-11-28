@@ -31,7 +31,7 @@ export function ReceiptField({ uri, onChange, compact = false, popup = false, di
   const [error, setError] = useState<string | null>(null);
   const receipt = useReceipt(uri);
 
-  async function pick(source: ReceiptSource) {
+  async function pick(source: ReceiptSource, dismiss?: () => void) {
     if (busy || disabled) return;
     setBusy(true);
     onPickingChange?.(true);
@@ -39,7 +39,7 @@ export function ReceiptField({ uri, onChange, compact = false, popup = false, di
     try {
       const picked = await pickReceipt(source);
       if (picked) {
-        setPickerOpen(false);
+        dismiss?.();
         onChange(picked);
       }
     } catch (e) {
@@ -52,17 +52,17 @@ export function ReceiptField({ uri, onChange, compact = false, popup = false, di
     }
   }
 
-  const buttons = (
+  const buttons = (dismiss?: () => void) => (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button title={t('receipt.take')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('camera')} />
+          <Button title={t('receipt.take')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('camera', dismiss)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title={t('receipt.choose')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('library')} />
+          <Button title={t('receipt.choose')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('library', dismiss)} />
         </View>
       </View>
-      <Button title={t('receipt.file')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('file')} />
+      <Button title={t('receipt.file')} variant="secondary" compact={compact} disabled={busy || disabled} onPress={() => pick('file', dismiss)} />
     </View>
   );
   const errorText = error ? (
@@ -83,11 +83,13 @@ export function ReceiptField({ uri, onChange, compact = false, popup = false, di
             disabled={busy || disabled}
             onPress={() => setPickerOpen(true)}
           />
-          <Sheet title={t(uri ? 'receipt.replace' : 'receipt.attach')} visible={pickerOpen} onClose={() => setPickerOpen(false)}>
-            <View testID="receipt-picker" style={{ gap: 8 }}>
-              {buttons}
-              {errorText}
-            </View>
+          <Sheet title={t('receipt.attach')} visible={pickerOpen} onClose={() => setPickerOpen(false)}>
+            {(dismiss) => (
+              <View testID="receipt-picker" style={{ gap: 8 }}>
+                {buttons(dismiss)}
+                {errorText}
+              </View>
+            )}
           </Sheet>
         </>
       ) : (
@@ -131,7 +133,7 @@ export function ReceiptField({ uri, onChange, compact = false, popup = false, di
         </View>
       ) : !popup ? (
         <>
-          {buttons}
+          {buttons()}
           {errorText}
         </>
       ) : null}
