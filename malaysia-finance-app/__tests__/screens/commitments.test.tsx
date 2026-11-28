@@ -120,6 +120,7 @@ describe('Commitments screen', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Astro')).toBeTruthy());
     await fireEvent.press(screen.getByText('Astro'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     expect(screen.getByLabelText('Name').props.value).toBe('Astro');
     expect(screen.getByLabelText('Amount').props.value).toBe('89.00');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '95');
@@ -131,6 +132,7 @@ describe('Commitments screen', () => {
     });
 
     await fireEvent.press(screen.getByText('Astro'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.getByText('No bills or loans yet')).toBeTruthy());
     expect(await db.get('SELECT id FROM commitments')).toBeNull();

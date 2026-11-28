@@ -39,10 +39,7 @@ describe('Bills: status', () => {
     expect(screen.getByText('Due in 6 days')).toBeTruthy();
     expect(screen.getByText('Paused')).toBeTruthy();
     expect(screen.getByText(/Oct paid · Next due .*2 Nov/)).toBeTruthy();
-    expect(screen.getByText('Needs attention')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Late bill · Overdue by 4 days' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Soon bill · Due in 6 days' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Paid bill ·/ })).toBeNull();
+    expect(screen.queryByText('Needs attention')).toBeNull();
     const names = screen.getAllByTestId('commitment-name').map((n) => n.props.children);
     expect(names).toEqual(['Late bill', 'Today bill', 'Soon bill', 'Paid bill', 'Off bill']);
   });
@@ -61,8 +58,9 @@ describe('Bills: mark paid', () => {
     const db = await freshDb();
     await bill(db, { name: 'Insurance', amount: 30000, day: 24, cat: 3, method: 3, relief: 'life-insurance' });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Insurance' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Insurance' }));
+    await waitFor(() => expect(screen.getByText('Insurance')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Insurance'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('300.00');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '312.50');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
@@ -70,15 +68,15 @@ describe('Bills: mark paid', () => {
     expect(await billSpending(db)).toEqual([
       { amount: 31250, date: '2026-10-24', due_date: '2026-10-24', category_id: 3, payment_method_id: 3, relief_id: 'life-insurance', note: 'Insurance' },
     ]);
-    expect(screen.queryByRole('button', { name: 'Mark paid Insurance' })).toBeNull();
   });
 
   test('an overdue bill is recorded against its missed due date', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Late bill', amount: 2000, day: 20 });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Late bill' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Late bill' }));
+    await waitFor(() => expect(screen.getByText('Late bill')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Late bill'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(async () => expect((await billSpending(db)).length).toBe(1));
     const [row] = await billSpending(db);
@@ -89,32 +87,34 @@ describe('Bills: mark paid', () => {
     const db = await freshDb();
     await bill(db, { name: 'Soon bill', amount: 3000, day: 30 });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Soon bill' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Soon bill' }));
+    await waitFor(() => expect(screen.getByText('Soon bill')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Soon bill'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(async () => expect((await billSpending(db)).length).toBe(1));
     expect((await billSpending(db))[0].due_date).toBe('2026-10-30');
   });
 
-  test('a bill starting next month shows its start date instead of Mark paid', async () => {
+  test('a bill starting next month shows its start date', async () => {
     const db = await freshDb();
     await db.run(
       "INSERT INTO commitments (name, amount, day_of_month, kind, active, auto_record, start_date, starts_on, variable) VALUES ('Gym', 5000, 25, 'bill', 1, 0, '2026-10-01', '2026-11-25', 0)",
     );
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Gym')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Mark paid Gym' })).toBeNull();
     expect(screen.getByText(/^Starts (\w{3} )?25 Nov$/)).toBeTruthy();
   });
 
-  test('a bill due in the next period can be paid from its details', async () => {
+  test('a bill due in the next period can be paid from its action menu', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Phone', amount: 8000, day: 5, start: '2026-10-25' });
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Phone')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Mark paid Phone' })).toBeNull();
     expect(screen.getByText(/^Due (\w{3} )?5 Nov$/)).toBeTruthy();
     await fireEvent.press(screen.getByText('Phone'));
+    expect(screen.getByRole('button', { name: 'Change settings' })).toBeTruthy();
+    expect(screen.queryByLabelText('Amount')).toBeNull();
+    expect(screen.queryByLabelText('Name')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByText(/Due .*5 Nov · Paid .*24 Oct/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
@@ -126,26 +126,29 @@ describe('Bills: mark paid', () => {
     const db = await freshDb();
     await bill(db, { name: 'Late bill', amount: 2000, day: 20 });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Late bill' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Late bill' }));
+    await waitFor(() => expect(screen.getByText('Late bill')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Late bill'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByRole('button', { name: 'Payment date' }).props.accessibilityValue).toEqual({ text: '2026-10-24' });
   });
 
   test('the Mark paid sheet does not grab the keyboard', async () => {
     const db = await freshDb();
-    await bill(db, { name: 'Bill', amount: 3000, day: 24 });
+    await bill(db, { name: 'Test bill', amount: 3000, day: 24 });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Bill' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Bill' }));
+    await waitFor(() => expect(screen.getByText('Test bill')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Test bill'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByLabelText('Amount').props.autoFocus).toBeFalsy();
   });
 
   test('the amount must be valid before confirming', async () => {
     const db = await freshDb();
-    await bill(db, { name: 'Bill', amount: 3000, day: 24 });
+    await bill(db, { name: 'Test bill', amount: 3000, day: 24 });
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Bill' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Bill' }));
+    await waitFor(() => expect(screen.getByText('Test bill')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Test bill'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     await fireEvent.changeText(screen.getByLabelText('Amount'), 'abc');
     expect(screen.getByRole('button', { name: 'Confirm paid' })).toBeDisabled();
   });
@@ -182,6 +185,7 @@ describe('Bills: sheet fields', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Insurance')).toBeTruthy());
     await fireEvent.press(screen.getByText('Insurance'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     expect(screen.getByRole('button', { name: 'Bill category Kesihatan' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Bill method Credit card' })).toBeSelected();
@@ -218,6 +222,7 @@ describe('Bills: editing cannot invent payments (review findings)', () => {
     );
     await waitFor(() => expect(screen.getByText('Astro')).toBeTruthy());
     await fireEvent.press(screen.getByText('Astro'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     await edit();
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull());
@@ -287,7 +292,8 @@ describe('Bills: fixed or changes monthly', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Last paid RM 132.40')).toBeTruthy());
     expect(screen.getByTestId('commitments-total').props.children).toBe('RM 132.40');
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid TNB' }));
+    await fireEvent.press(screen.getByText('TNB'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByText("Enter this month's TNB amount. Last paid RM 132.40.")).toBeTruthy();
     expect(screen.getByLabelText('Amount').props.value).toBe('');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '171.05');

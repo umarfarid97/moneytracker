@@ -106,6 +106,7 @@ describe('biller presets', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Water')).toBeTruthy());
     await fireEvent.press(screen.getByText('Water'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
   });
 });
@@ -140,7 +141,8 @@ describe('loans', () => {
   test('marking a payment paid brings the balance down', async () => {
     const db = await freshDb();
     await addPtptn(db);
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid PTPTN' }));
+    await fireEvent.press(screen.getByText('PTPTN'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('200.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 9,800.00 left · 49 payments left/));
@@ -154,12 +156,15 @@ describe('loans', () => {
        VALUES ('Atome', 10000, 28, 'loan', '2026-10-01', 'bnpl', 4000, '2026-10-01')`,
     );
     await renderWithData(db, <Commitments />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Mark paid Atome' })).toBeTruthy());
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Atome' }));
+    await waitFor(() => expect(screen.getByText('Atome')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Atome'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('40.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Paid off')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Mark paid Atome' })).toBeNull();
+    await fireEvent.press(screen.getByText('Atome'));
+    expect(screen.getByRole('button', { name: 'Record payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Change settings' })).toBeEnabled();
     expect(screen.queryByTestId('loans-owed')).toBeNull();
     expect(screen.getByTestId('commitments-total').props.children).toBe('RM 0.00');
   });
@@ -215,6 +220,7 @@ describe('loans', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Home loan')).toBeTruthy());
     await fireEvent.press(screen.getByText('Home loan'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     // The field shows what is owed now, after the payment.
     expect(screen.getByLabelText('Still owed (optional)').props.value).toBe('199000.00');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Home loan CIMB');
@@ -223,6 +229,7 @@ describe('loans', () => {
     expect((await rows(db))[0]).toMatchObject({ loan_balance: 20000000, loan_balance_date: '2026-09-01' });
 
     await fireEvent.press(screen.getByText('Home loan CIMB'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     await fireEvent.changeText(screen.getByLabelText('Still owed (optional)'), '1950000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 1,950,000.00 left/));

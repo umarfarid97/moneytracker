@@ -40,7 +40,6 @@ type Props = {
   onClose: () => void;
   onSave: (input: CommitmentInput) => Promise<void>;
   /** Resolves false when the person backs out of deleting, which keeps the sheet open. */
-  onRecordPayment?: () => void;
   onDelete?: () => Promise<boolean | void>;
 };
 
@@ -111,7 +110,7 @@ function SelectRow({ icon, value, open, onPress, accessibilityLabel }: {
 }
 
 /** Mount with a fresh `key` each time it opens so the fields start from `existing`. */
-export function CommitmentSheet({ visible, existing, currentBalance = null, onClose, onSave, onRecordPayment, onDelete }: Props) {
+export function CommitmentSheet({ visible, existing, currentBalance = null, onClose, onSave, onDelete }: Props) {
   const { c } = useTheme();
   const today = useToday();
   const { data: categories } = useCategories();
@@ -477,9 +476,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
           )
         }
       />
-      {onRecordPayment ? (
-        <Button title={t('commitments.recordPayment')} variant="secondary" disabled={busy} onPress={onRecordPayment} />
-      ) : null}
       {existing && onDelete ? (
         <Button title={t('common.delete')} variant="secondary" disabled={busy} onPress={() => run(onDelete)} />
       ) : null}

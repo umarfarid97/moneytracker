@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import {
   applyBillChange, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, payMode, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
-import { daysUntil, nextScheduledDue } from '@/domain/commitments';
+import { nextScheduledDue } from '@/domain/commitments';
 import { addDays, dayMonth, longDate, monthLabel, shortDate } from '@/domain/dates';
 import {
   activeMonthly, instalmentNumber, loanBalance, loanProgress, nextPayment, totalOwed, type LoanProgress,
@@ -22,6 +22,7 @@ import { useToday } from '@/hooks/useToday';
 import { shortMonthName } from '@/i18n/content';
 import { t } from '@/i18n/t';
 import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
 import { BrandBadge } from '@/ui/BrandBadge';
 import { Chip } from '@/ui/Chip';
 import { EmptyState } from '@/ui/EmptyState';
@@ -31,6 +32,7 @@ import { confirmDelete } from '@/ui/confirm';
 import { PressableScale } from '@/ui/PressableScale';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
+import { Sheet } from '@/ui/Sheet';
 import { elevation, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { Toggle } from '@/ui/Toggle';
@@ -94,6 +96,7 @@ export default function Commitments() {
   const { data: expenses, remove: removeExpense } = useExpenses();
   const [showPending, setShowPending] = useShowPending();
   const [justPaid, setJustPaid] = useState<{ id: number; name: string } | null>(null);
+  const [actionId, setActionId] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState>({ open: false, editing: null, nonce: 0 });
   const [filter, setFilter] = useState<CommitmentKind | 'all'>('all');
   const [pay, setPay] = useState<PaySheet>({ open: false, bill: null, dueDate: today, nonce: 0 });
@@ -148,98 +151,81 @@ export default function Commitments() {
     setPay((p) => ({ open: true, bill, dueDate, nonce: p.nonce + 1 }));
   const closePay = () => setPay((p) => ({ ...p, open: false }));
 
-  const attention = rows.filter(({ item, payableDate }) =>
-    (filter === 'all' || item.kind === filter) &&
-    payableDate !== null && daysUntil(payableDate, today) <= 7,
-  ).sort((a, b) => (a.payableDate ?? '').localeCompare(b.payableDate ?? ''));
-  const editingPaymentDate = rows.find((row) => row.item.id === sheet.editing?.id)?.payableDate ?? null;
+  const selected = rows.find(({ item }) => item.id === actionId);
+  const closeActions = () => setActionId(null);
 
   const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
-            const label = statusLabel(status, paidDate, payableDate);
-            const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
-            const mode = payMode({ commitment: item, status, today, startDay });
-            const late = status.state === 'overdue';
-            return (
-              <View
-                key={item.id}
-                style={[{
-                  backgroundColor: c.surface,
-                  borderRadius: radius.control + 2,
-                  paddingHorizontal: 14,
-                  paddingVertical: 12,
-                  minHeight: 68,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  opacity: item.active ? 1 : 0.6,
-                }, elevation(scheme)]}
-              >
-                {brandOf(item) ? (
-                  <BrandBadge {...brandOf(item)!} size={42} testID={`brand-${brandOf(item)!.id}`} />
-                ) : (
-                  <IconBadge icon={item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon} color={KIND_LOOK[item.kind].color} size={42} />
-                )}
-                {/* The row and the Mark paid action are siblings: buttons must not be nested. */}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => item.id > 0 && openSheet(item)}
-                  style={{ flex: 1, gap: 2 }}
-                >
-                  <AppText testID="commitment-name" variant="bodyStrong" numberOfLines={1}>
-                    {item.name}
-                  </AppText>
-                  <AppText variant="small" tone={late ? 'negative' : 'muted'}>
-                    {loan?.paidOff
-                      ? t('loans.paidOff')
-                      : item.variable
-                        ? `${label} · ${t('commitments.varies')}`
-                        : `${label}${loan && status.state !== 'paid' ? ` · ${shortDate(status.dueDate)}` : ''}`}
-                  </AppText>
-                  {item.startsOn !== null && item.startsOn > today ? (
-                    <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
-                  ) : null}
-                  {item.endsOn !== null ? (
-                    <AppText variant="small" tone="muted">{t('bill.ends', { date: longDate(item.endsOn) })}</AppText>
-                  ) : null}
-                  {item.kind === 'loan' && instalmentNumber(item, today) !== null ? (
-                    <AppText testID="loan-instalment" variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber(item, today)! })}</AppText>
-                  ) : null}
-                  {loan && !loan.paidOff ? (
-                    <View style={{ gap: 4 }}>
-                      <AppText testID="loan-line" variant="small" tone="muted">{loanLine(loan)}</AppText>
-                      {loan.fraction !== null ? <ProgressBar fraction={loan.fraction} /> : null}
-                    </View>
-                  ) : null}
-                </Pressable>
-                <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                  <AppText variant="bodyStrong">
-                    {lastPaid !== null ? t('commitments.lastPaidAmount', { amount: formatRM(lastPaid) }) : item.variable ? `~${formatRM(item.amount)}` : formatRM(item.amount)}
-                  </AppText>
-                  {mode === 'now' && item.id > 0 ? (
-                    <PressableScale
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t('commitments.markPaid')} ${item.name}`}
-                      hitSlop={8}
-                      onPress={() => openPay(item, status.dueDate)}
-                      style={{ backgroundColor: c.accentSoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4, marginTop: 2 }}
-                    >
-                      <AppText variant="smallStrong" color={c.accentInk}>
-                        {t('commitments.markPaid')}
-                      </AppText>
-                    </PressableScale>
-                  ) : mode === 'wait' ? (
-                    <AppText variant="small" tone="muted">
-                      {t(item.startsOn !== null && item.startsOn > today ? 'commitments.startsOn' : 'commitments.dueOn', { date: shortDate(status.dueDate) })}
-                    </AppText>
-                  ) : (
-                    <AppText variant="small" tone="muted">
-                      {t(`commitments.kind.${item.kind}`)}
-                    </AppText>
-                  )}
-                </View>
-              </View>
-            );
+    const label = statusLabel(status, paidDate, payableDate);
+    const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
+    const mode = payMode({ commitment: item, status, today, startDay });
+    const late = status.state === 'overdue';
+    return (
+      <PressableScale
+        accessibilityRole="button"
+        disabled={item.id <= 0}
+        onPress={() => setActionId(item.id)}
+        style={[{
+          backgroundColor: c.surface,
+          borderRadius: radius.control + 2,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          minHeight: 68,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          opacity: item.active ? 1 : 0.6,
+        }, elevation(scheme)]}
+      >
+        {brandOf(item) ? (
+          <BrandBadge {...brandOf(item)!} size={42} testID={`brand-${brandOf(item)!.id}`} />
+        ) : (
+          <IconBadge icon={item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon} color={KIND_LOOK[item.kind].color} size={42} />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText testID="commitment-name" variant="bodyStrong" numberOfLines={1}>
+            {item.name}
+          </AppText>
+          <AppText variant="small" tone={late ? 'negative' : 'muted'}>
+            {loan?.paidOff
+              ? t('loans.paidOff')
+              : item.variable
+                ? `${label} · ${t('commitments.varies')}`
+                : `${label}${loan && status.state !== 'paid' ? ` · ${shortDate(status.dueDate)}` : ''}`}
+          </AppText>
+          {item.startsOn !== null && item.startsOn > today ? (
+            <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
+          ) : null}
+          {item.endsOn !== null ? (
+            <AppText variant="small" tone="muted">{t('bill.ends', { date: longDate(item.endsOn) })}</AppText>
+          ) : null}
+          {item.kind === 'loan' && instalmentNumber(item, today) !== null ? (
+            <AppText testID="loan-instalment" variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber(item, today)! })}</AppText>
+          ) : null}
+          {loan && !loan.paidOff ? (
+            <View style={{ gap: 4 }}>
+              <AppText testID="loan-line" variant="small" tone="muted">{loanLine(loan)}</AppText>
+              {loan.fraction !== null ? <ProgressBar fraction={loan.fraction} /> : null}
+            </View>
+          ) : null}
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <AppText variant="bodyStrong">
+            {lastPaid !== null ? t('commitments.lastPaidAmount', { amount: formatRM(lastPaid) }) : item.variable ? `~${formatRM(item.amount)}` : formatRM(item.amount)}
+          </AppText>
+          {mode === 'wait' ? (
+            <AppText variant="small" tone="muted">
+              {t(item.startsOn !== null && item.startsOn > today ? 'commitments.startsOn' : 'commitments.dueOn', { date: shortDate(status.dueDate) })}
+            </AppText>
+          ) : (
+            <AppText variant="small" tone="muted">
+              {t(`commitments.kind.${item.kind}`)}
+            </AppText>
+          )}
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={c.muted} />
+      </PressableScale>
+    );
   };
 
   return (
@@ -300,23 +286,6 @@ export default function Commitments() {
         <AppText variant="small" tone="muted" style={{ flex: 1 }}>{t('commitments.showPending')}</AppText>
         <Toggle accessibilityLabel={t('commitments.showPending')} value={showPending} onValueChange={setShowPending} />
       </View>
-      {attention.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <AppText variant="section">{t('commitments.needsAttention')}</AppText>
-          {attention.map(({ item, status, paidDate, payableDate }) => (
-            <PressableScale
-              key={item.id}
-              accessibilityRole="button"
-              onPress={() => openSheet(item)}
-              style={{ backgroundColor: c.surface, borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 10 }}
-            >
-              <AppText variant="smallStrong" tone={status.state === 'overdue' ? 'negative' : undefined}>
-                {`${item.name} · ${statusLabel(status, paidDate, payableDate)}`}
-              </AppText>
-            </PressableScale>
-          ))}
-        </View>
-      ) : null}
       {rows.length === 0 ? (
         <EmptyState icon="calendar-outline" text={t('commitments.none')} hint={t('commitments.noneHint')} />
       ) : (
@@ -338,6 +307,29 @@ export default function Commitments() {
           ))}
         </View>
       )}
+      {selected ? (
+        <Sheet visible title={selected.item.name} onClose={closeActions}>
+          <View style={{ gap: 8 }}>
+            <Button
+              title={t('commitments.recordPayment')}
+              disabled={selected.payableDate === null}
+              onPress={() => {
+                if (selected.payableDate === null) return;
+                closeActions();
+                openPay(selected.item, selected.payableDate);
+              }}
+            />
+            <Button
+              title={t('commitments.changeSettings')}
+              variant="secondary"
+              onPress={() => {
+                closeActions();
+                openSheet(selected.item);
+              }}
+            />
+          </View>
+        </Sheet>
+      ) : null}
       <CommitmentSheet
         key={`edit-${sheet.nonce}`}
         visible={sheet.open}
@@ -348,11 +340,6 @@ export default function Commitments() {
           if (sheet.editing) await update(applyBillChange(sheet.editing, { ...sheet.editing, ...input }, today));
           else await add(input);
         }}
-        onRecordPayment={sheet.editing && editingPaymentDate !== null ? () => {
-          if (!sheet.editing) return;
-          closeSheet();
-          openPay(sheet.editing, editingPaymentDate);
-        } : undefined}
         onDelete={sheet.editing ? async () => {
           const bill = sheet.editing!;
           const ok = await confirmDelete(
