@@ -38,7 +38,7 @@ describe('AddExpense (payment method)', () => {
     expect(screen.queryByRole('button', { name: 'Cash' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Paid with' }));
     expect(screen.getByRole('button', { name: 'Cash' })).toBeSelected();
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '12');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '1200');
     await fireEvent.press(screen.getByRole('button', { name: 'Credit card' }));
     expect(screen.queryByRole('button', { name: 'Credit card' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -51,7 +51,7 @@ describe('AddExpense (tax relief tag)', () => {
   test('picks a relief from the searchable list and saves the tag', async () => {
     const db = await freshDb();
     await ready(db);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '200');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await pickRelief('lifestyle', LIFESTYLE);
     expect(screen.getAllByText(LIFESTYLE).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -77,7 +77,7 @@ describe('AddExpense (tax relief tag)', () => {
   test('a health category suggests the medical relief, which one tap applies', async () => {
     const db = await freshDb();
     await ready(db);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '50');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5000');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Kesihatan' }));
     await fireEvent.press(screen.getByRole('button', { name: `Count toward ${MEDICAL}?` }));
@@ -97,7 +97,7 @@ describe('AddExpense (tax relief tag)', () => {
   test('a claimable part can be entered, never more than the amount', async () => {
     const db = await freshDb();
     await ready(db);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '200');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await pickRelief('lifestyle', LIFESTYLE);
     await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '250');
     expect(screen.getByText('Cannot be more than the amount spent')).toBeTruthy();
@@ -184,11 +184,11 @@ describe('AddExpense (budget warning)', () => {
     const db = await freshDb();
     await setBudgetRow(db, CAT.Makan, '2026-10', 10000);
     await ready(db);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '20');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '2000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     expect(notifyBudgetAlert).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '65');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '6500');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(2));
     expect(notifyBudgetAlert).toHaveBeenCalledTimes(1);
@@ -200,12 +200,12 @@ describe('AddExpense (claimable part after clearing the relief)', () => {
   test('a leftover claimable amount cannot silently block saving', async () => {
     const db = await freshDb();
     await ready(db);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '200');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await pickRelief('lifestyle', LIFESTYLE);
     await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '50');
     await fireEvent.press(screen.getByRole('button', { name: 'Tax relief' }));
     await fireEvent.press(screen.getByText('No tax relief'));
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '30');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '3000');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());

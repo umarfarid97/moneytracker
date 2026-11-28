@@ -30,6 +30,22 @@ describe('AddExpense (new)', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
+  test('moves the decimal point as digits are typed without a decimal key', async () => {
+    await renderWithData(await freshDb(), <AddExpense />);
+    const field = await screen.findByLabelText('Amount');
+    expect(field.props.inputMode).toBe('numeric');
+    await fireEvent.changeText(field, '1');
+    expect(screen.getByLabelText('Amount').props.value).toBe('0.01');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '0.012');
+    expect(screen.getByLabelText('Amount').props.value).toBe('0.12');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '0.125');
+    expect(screen.getByLabelText('Amount').props.value).toBe('1.25');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '1.250');
+    expect(screen.getByLabelText('Amount').props.value).toBe('12.50');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '12.5');
+    expect(screen.getByLabelText('Amount').props.value).toBe('1.25');
+  });
+
   test('amount, category, save: stores today in sen and closes', async () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
@@ -57,7 +73,7 @@ describe('AddExpense (new)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '3');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '300');
     await fireEvent.press(screen.getByRole('button', { name: 'Date' }));
     await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 9, 12));
     expect(screen.getByText('Mon 12 Oct 2026')).toBeTruthy();
@@ -74,7 +90,7 @@ describe('AddExpense (receipt)', () => {
     const db = await freshDb();
     await renderWithData(db, <AddExpense />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '8');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '800');
     expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Attach file' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Attach receipt' }));
@@ -179,7 +195,7 @@ describe('AddExpense (edit)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByLabelText('Amount').props.value).toBe('12.50'));
     expect(screen.getByLabelText('Note').props.value).toBe('nasi lemak');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '15');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '1500');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     expect((await db.get<{ amount: number }>('SELECT amount FROM expenses WHERE id = 1'))!.amount).toBe(1500);

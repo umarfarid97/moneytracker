@@ -220,6 +220,7 @@ export default function AddExpense() {
       compact={!wide}
       large={wide}
       label={t('common.amount')}
+      impliedCents
       value={amountText}
       onChange={(text) => setAmountText(text)}
       autoFocus={!existing}
@@ -234,19 +235,21 @@ export default function AddExpense() {
     icon: ReactNode,
     options: { id: number; label: string; icon: ReactNode; selected: boolean; select: () => void }[],
   ) => (
-    <View style={{ gap: wide ? 10 : 4 }}>
-      {label(title)}
+    <View>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={title}
         accessibilityValue={{ text: value }}
         accessibilityState={{ expanded: openPicker === kind }}
         onPress={() => setOpenPicker(kind)}
-        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: c.ground, borderRadius: radius.control }}
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 6 }}
       >
-        {icon}
-        <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{value || title}</AppText>
-        <Ionicons name="chevron-down" color={c.muted} size={16} />
+        {label(title)}
+        <View style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {icon}
+          <AppText variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{value || title}</AppText>
+          <Ionicons name="chevron-down" color={c.muted} size={16} />
+        </View>
       </PressableScale>
       <Sheet title={title} visible={openPicker === kind} onClose={() => setOpenPicker(null)}>
         <View style={{ gap: 4 }}>
@@ -444,8 +447,8 @@ export default function AddExpense() {
   const noteCard = <Card style={pad}>{noteInput}</Card>;
   const choices = (
     <View style={{ flexDirection: wide && !landscape ? 'row' : 'column', gap }}>
-      <Card style={[pad, wide && !landscape ? { flex: 1 } : null]}>{categoryField}</Card>
-      <Card style={[pad, wide && !landscape ? { flex: 1 } : null]}>{methodField}</Card>
+      <Card style={[pad, { paddingVertical: 4 }, wide && !landscape ? { flex: 1 } : null]}>{categoryField}</Card>
+      <Card style={[pad, { paddingVertical: 4 }, wide && !landscape ? { flex: 1 } : null]}>{methodField}</Card>
     </View>
   );
   const dateCard = <Card style={pad}>{dateField}</Card>;

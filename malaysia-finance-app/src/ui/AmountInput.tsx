@@ -16,6 +16,8 @@ type Props = {
   /** Called on every edit with the text and the parsed amount (null when empty or invalid). */
   onChange: (text: string, sen: Sen | null) => void;
   autoFocus?: boolean;
+  /** Treats the last two typed digits as sen. */
+  impliedCents?: boolean;
   compact?: boolean;
   /** A bigger field for wide screens, where the amount leads the form. */
   large?: boolean;
@@ -27,7 +29,7 @@ type Props = {
   plain?: boolean;
 };
 
-export function AmountInput({ label, value, onChange, autoFocus, compact = false, large = false, placeholder, required = false, plain = false }: Props) {
+export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, placeholder, required = false, plain = false }: Props) {
   const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const invalid = value.trim() !== '' && parseRM(value) === null;
@@ -68,11 +70,18 @@ export function AmountInput({ label, value, onChange, autoFocus, compact = false
           autoFocus={autoFocus}
           value={value}
           onChangeText={(raw) => {
+            if (impliedCents) {
+              const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+              const padded = digits.padStart(3, '0');
+              const text = digits === '' ? '' : `${padded.slice(0, -2)}.${padded.slice(-2)}`;
+              onChange(text, parseRM(text));
+              return;
+            }
             const text = sanitizeNumber(raw);
             onChange(text, parseRM(text));
           }}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
+          keyboardType={impliedCents ? 'number-pad' : 'decimal-pad'}
+          inputMode={impliedCents ? 'numeric' : 'decimal'}
           placeholder={placeholder ?? t('amount.placeholder')}
           placeholderTextColor={plain ? c.muted : c.control}
           onFocus={() => setFocused(true)}
