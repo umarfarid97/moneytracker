@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { clearFinanceData } from '@/db/repos/clearData';
+import { useData } from '@/hooks/DataProvider';
 import { LANGUAGES, LANGUAGE_NAMES, setLanguage, useLanguage } from '@/i18n/language';
 import { t } from '@/i18n/t';
 import type { StringKey } from '@/i18n/en';
@@ -9,6 +11,7 @@ import { APPEARANCES, setAppearance, setThemeName, useAppearance, useThemeName }
 import { AppText } from '@/ui/AppText';
 import { useProfile } from '@/hooks/useProfile';
 import { BackButton } from '@/ui/BackButton';
+import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconBadge } from '@/ui/IconBadge';
 import { Screen } from '@/ui/Screen';
@@ -34,6 +37,33 @@ export default function Settings() {
   const { data: profile, save: saveProfile } = useProfile();
   const [picking, setPicking] = useState<'appearance' | 'theme' | 'language' | null>(null);
   const [pickingDay, setPickingDay] = useState(false);
+  const { db, reload } = useData();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearResult, setClearResult] = useState<'success' | 'error' | null>(null);
+
+  async function clearData() {
+    if (clearing) return;
+    setClearing(true);
+    setClearResult(null);
+    try {
+      await clearFinanceData(db);
+      await reload();
+      setConfirmClear(false);
+      setClearResult('success');
+    } catch {
+      setClearResult('error');
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  function closeClearWarning() {
+    if (!clearing) {
+      setConfirmClear(false);
+      setClearResult(null);
+    }
+  }
 
   const options: { key: string; label: string; hint?: string; selected: boolean; pick: () => void }[] =
     picking === 'appearance'
@@ -78,6 +108,45 @@ export default function Settings() {
           </Pressable>
         ))}
       </Card>
+      <Card style={{ padding: 14 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.clearData')}
+          onPress={() => { setClearResult(null); setConfirmClear(true); }}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 14 }}
+        >
+          <IconBadge icon="trash-outline" size={34} />
+          <AppText variant="bodyStrong" tone="negative">{t('settings.clearData')}</AppText>
+        </Pressable>
+        {clearResult === 'success' ? (
+          <AppText variant="small" tone="positive" accessibilityLiveRegion="polite">{t('settings.clearDataSuccess')}</AppText>
+        ) : null}
+      </Card>
+      <Sheet
+        visible={confirmClear}
+        title={t('settings.clearData')}
+        onClose={closeClearWarning}
+        footer={
+          <View style={{ gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={clearing}
+              onPress={() => void clearData()}
+              style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: clearing ? 0.5 : 1 }}
+            >
+              <AppText variant="bodyStrong" tone="negative">{t('settings.clearDataConfirm')}</AppText>
+            </Pressable>
+            <Button title={t('common.cancel')} variant="secondary" disabled={clearing} onPress={closeClearWarning} />
+          </View>
+        }
+      >
+        <View style={{ gap: 8 }}>
+          <AppText variant="body">{t('settings.clearDataWarning')}</AppText>
+          {clearResult === 'error' ? (
+            <AppText variant="small" tone="negative" accessibilityRole="alert">{t('settings.clearDataError')}</AppText>
+          ) : null}
+        </View>
+      </Sheet>
       <DaySheet
         visible={pickingDay}
         title={t('settings.spendingStart')}

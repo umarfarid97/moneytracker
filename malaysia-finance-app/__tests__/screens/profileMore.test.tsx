@@ -45,6 +45,26 @@ describe('More tab', () => {
     expect(screen.queryByText('Language')).toBeNull();
   });
 
+  test('clears finance data only after confirming the warning', async () => {
+    const db = await freshDb();
+    await db.run("INSERT INTO expenses (amount, category_id, date) VALUES (123, 1, '2026-11-29')");
+    await db.run("INSERT INTO categories (name, icon, sort_order) VALUES ('Custom', 'book', 9)");
+    await db.run('UPDATE profile SET gross_monthly = 10000 WHERE id = 1');
+    await renderWithData(db, <Settings />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Clear all data' }));
+    expect(screen.getByText(/This cannot be undone/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await db.get('SELECT amount FROM expenses')).toEqual({ amount: 123 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear all data' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Permanently clear data' }));
+    await waitFor(() => expect(screen.getByText('Your data has been cleared.')).toBeTruthy());
+    expect(await db.get('SELECT amount FROM expenses')).toBeNull();
+    expect(await db.get("SELECT name FROM categories WHERE name = 'Custom'")).toBeNull();
+    expect(await db.get("SELECT name FROM categories WHERE name = 'Makan'")).toEqual({ name: 'Makan' });
+    expect(await db.get('SELECT gross_monthly FROM profile')).toEqual({ gross_monthly: 0 });
+    expect(await db.get("SELECT tbl FROM sync_deleted WHERE tbl = 'expenses'")).toEqual({ tbl: 'expenses' });
+  });
+
   test('Settings has no currency choice: the app is ringgit only', async () => {
     const db = await freshDb();
     await renderWithData(db, <Settings />);
