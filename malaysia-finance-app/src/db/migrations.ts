@@ -178,6 +178,8 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE profile ADD COLUMN spending_start_day INTEGER NOT NULL DEFAULT 1 CHECK (spending_start_day BETWEEN 1 AND 31);
   `,
+  `ALTER TABLE commitments ADD COLUMN bill_day_of_month INTEGER
+    CHECK (bill_day_of_month BETWEEN 1 AND 31);`,
 ];
 
 function projectsMigration(): string {

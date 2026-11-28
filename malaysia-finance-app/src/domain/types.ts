@@ -53,6 +53,8 @@ export type Commitment = {
   name: string;
   amount: Sen;
   dayOfMonth: number;
+  /** Monthly statement day, independent of the payment due day. */
+  billDayOfMonth: number | null;
   kind: CommitmentKind;
   active: boolean;
   /** Defaults applied to the spending this bill records. */
@@ -85,12 +87,13 @@ export type Commitment = {
 };
 
 type CommitmentExtras =
-  | 'categoryId' | 'paymentMethodId' | 'reliefId' | 'autoRecord' | 'startDate' | 'lastAutoDue' | 'variable'
+  | 'billDayOfMonth' | 'categoryId' | 'paymentMethodId' | 'reliefId' | 'autoRecord' | 'startDate' | 'lastAutoDue' | 'variable'
   | 'loanType' | 'loanBalance' | 'loanBalanceDate' | 'loanOriginal' | 'loanRatePct' | 'loanStart' | 'startsOn' | 'endsOn';
 export type NewCommitment = Omit<Commitment, 'id' | CommitmentExtras> & Partial<Pick<Commitment, CommitmentExtras>>;
 
 export function withCommitmentDefaults(input: NewCommitment): Omit<Commitment, 'id'> {
   return {
+    billDayOfMonth: null,
     categoryId: null,
     paymentMethodId: null,
     reliefId: null,

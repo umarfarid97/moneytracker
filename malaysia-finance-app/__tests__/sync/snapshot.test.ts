@@ -4,7 +4,7 @@ import { migrate, MIGRATIONS } from '@/db/migrations';
 import { deleteOwedProject } from '@/db/repos/owed';
 import { addExpense, deleteExpense, listAllExpenses, updateExpense } from '@/db/repos/expenses';
 import { addCategory, deleteCategory, listCategories, renameCategory } from '@/db/repos/categories';
-import { addCommitment } from '@/db/repos/commitments';
+import { addCommitment, listCommitments } from '@/db/repos/commitments';
 import { setBudget, listAllBudgets, deleteBudget } from '@/db/repos/budgets';
 import { getProfile, saveProfile } from '@/db/repos/profile';
 import { getSetting, setSetting } from '@/db/repos/appSettings';
@@ -14,6 +14,14 @@ import { ENTITY_TABLES, applySnapshot, canonical, exportSnapshot, isSnapshot, re
 
 const spend = (db: Db, amount: number, note: string, categoryId: number = CAT.Makan, date = '2026-10-01') =>
   addExpense(db, { amount, categoryId, date, note, receiptUri: null });
+
+test('a snapshot restores the bill day separately from the due day', async () => {
+  const source = await freshDb();
+  await addCommitment(source, { name: 'Electricity', amount: 5000, dayOfMonth: 5, billDayOfMonth: 28, kind: 'bill', active: true });
+  const restored = await freshDb();
+  await applySnapshot(restored, await exportSnapshot(source));
+  expect((await listCommitments(restored))[0]).toMatchObject({ dayOfMonth: 5, billDayOfMonth: 28 });
+});
 
 describe('receipt reference import boundary', () => {
   it.each(['javascript:window.audit=1//.docx', 'https://example.test/a.jpg', 'receipts/%2e%2e%2fx.pdf', 'receipts/a\\b.jpg'])(

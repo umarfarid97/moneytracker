@@ -15,6 +15,17 @@ export function previousDueDate(dayOfMonth: number, today: string): string {
   return `${py}-${pad(pm)}-${pad(Math.min(dayOfMonth, daysInMonth(py, pm)))}`;
 }
 
+/** Maps each deadline to its statement month, even when a short month clamps both days. */
+export function billDateForDueDate(
+  schedule: Pick<Commitment, 'billDayOfMonth' | 'dayOfMonth'>,
+  dueDate: string,
+): string | null {
+  const { billDayOfMonth, dayOfMonth } = schedule;
+  if (billDayOfMonth === null) return null;
+  const statementMonthEnd = billDayOfMonth > dayOfMonth ? addDays(`${monthKey(dueDate)}-01`, -1) : dueDate;
+  return previousDueDate(billDayOfMonth, statementMonthEnd);
+}
+
 export type BillState = 'paused' | 'upcoming' | 'due' | 'overdue' | 'paid' | 'ended';
 export type BillStatus = {
   state: BillState;

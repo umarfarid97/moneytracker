@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { clampPaymentDate } from '@/domain/bills';
+import { billDateForDueDate, clampPaymentDate } from '@/domain/bills';
 import { periodKey, periodLabel } from '@/domain/budgetPeriod';
 import { dayMonth } from '@/domain/dates';
 import { formatRM, parseRM, senToInput } from '@/domain/money';
@@ -43,6 +43,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const amount = parseRM(amountText);
+  const billDate = bill && dueDate !== null ? billDateForDueDate(bill, dueDate) : null;
   const valid = amount !== null && amount > 0;
 
   async function confirm() {
@@ -83,6 +84,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
               : t('commitments.markPaidFor', { name: bill.name, amount: formatRM(suggested ?? bill.amount) })}
           </AppText>
         ) : null}
+        {billDate !== null ? <AppText variant="small" tone="muted">{t('addflow.billDate', { date: dayMonth(billDate) })}</AppText> : null}
         {dueDate !== null ? (
           <AppText variant="smallStrong">{t('commitments.paymentDates', { due: dayMonth(dueDate), paid: dayMonth(date) })}</AppText>
         ) : null}

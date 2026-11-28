@@ -4,7 +4,7 @@ import { balanceLeft } from '@/domain/balance';
 import type { Commitment, Expense } from '@/domain/types';
 
 const bill = (over: Partial<Commitment> = {}): Commitment => ({
-  id: 1, name: 'Astro', amount: 8900, dayOfMonth: 30, kind: 'bill', active: true,
+  id: 1, name: 'Astro', amount: 8900, dayOfMonth: 30, billDayOfMonth: null, kind: 'bill', active: true,
   categoryId: null, paymentMethodId: null, reliefId: null, autoRecord: false, startDate: '2026-10-01', lastAutoDue: null, variable: false, ...NO_LOAN, startsOn: null, endsOn: null,
   ...over,
 });

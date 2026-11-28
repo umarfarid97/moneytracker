@@ -1,11 +1,17 @@
 import { NO_LOAN } from '@/domain/loanTracker';
-import { applyBillChange, billEstimate, billStatus, clampPaymentDate, payMode, lastPaidFor, missedDueDates, paidDueDatesFor, previousDueDate } from '@/domain/bills';
+import { applyBillChange, billDateForDueDate, billEstimate, billStatus, clampPaymentDate, payMode, lastPaidFor, missedDueDates, paidDueDatesFor, previousDueDate } from '@/domain/bills';
 import type { Commitment, Expense } from '@/domain/types';
 
 const bill = (over: Partial<Commitment> = {}): Commitment => ({
-  id: 1, name: 'Astro', amount: 8900, dayOfMonth: 5, kind: 'subscription', active: true,
+  id: 1, name: 'Astro', amount: 8900, dayOfMonth: 5, billDayOfMonth: null, kind: 'subscription', active: true,
   categoryId: null, paymentMethodId: null, reliefId: null, autoRecord: false, startDate: '2026-01-01', lastAutoDue: null, variable: false, ...NO_LOAN, startsOn: null, endsOn: null,
   ...over,
+});
+
+test('bill dates keep their own monthly cycle when February clips the due day', () => {
+  const schedule = { billDayOfMonth: 31, dayOfMonth: 30 };
+  expect(billDateForDueDate(schedule, '2027-02-28')).toBe('2027-01-31');
+  expect(billDateForDueDate(schedule, '2027-03-30')).toBe('2027-02-28');
 });
 
 describe('previousDueDate', () => {

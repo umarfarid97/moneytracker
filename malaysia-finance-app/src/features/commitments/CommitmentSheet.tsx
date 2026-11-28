@@ -119,6 +119,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
 
   const [name, setName] = useState(existing?.name ?? '');
   const [amountText, setAmountText] = useState(existing ? senToInput(existing.amount) : '');
+  const [billDayText, setBillDayText] = useState(existing?.billDayOfMonth?.toString() ?? '');
   const [dayText, setDayText] = useState(existing ? String(existing.dayOfMonth) : '');
   const [kind, setKind] = useState<CommitmentKind>(existing?.kind ?? 'bill');
   const [active, setActive] = useState(existing?.active ?? true);
@@ -168,7 +169,9 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const day = /^\d{1,2}$/.test(dayText.trim()) ? Number(dayText) : NaN;
   const datesOk =
     (!hasStart || isValidDate(startsOn)) && (!hasEnd || isValidDate(endsOn)) && (!hasStart || !hasEnd || endsOn >= startsOn);
-  const valid = name.trim() !== '' && amount !== null && amount > 0 && day >= 1 && day <= 31 && loanValid && datesOk;
+  const billDay = billDayText.trim() === '' ? null : Number(billDayText);
+  const billDayValid = billDay === null || (Number.isInteger(billDay) && billDay >= 1 && billDay <= 31);
+  const valid = billDayValid && name.trim() !== '' && amount !== null && amount > 0 && day >= 1 && day <= 31 && loanValid && datesOk;
 
   async function run(action: () => Promise<boolean | void>) {
     setBusy(true);
@@ -216,6 +219,22 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     <View style={{ gap: 8 }}>
       <Label text={t('commitments.name')} required />
       <TextInput accessibilityLabel={t('commitments.name')} value={name} onChangeText={setName} placeholder={t('addflow.namePlaceholder')} placeholderTextColor={c.muted} style={field} />
+    </View>
+  );
+  const billDayField = (
+    <View style={{ gap: 8 }}>
+      <Label text={`${t('addflow.billDay')} (${t('bill.optional')})`} />
+      <TextInput
+        accessibilityLabel={t('addflow.billDay')}
+        value={billDayText}
+        onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
+        keyboardType="number-pad"
+        maxLength={2}
+        placeholder={t('addflow.selectDay')}
+        placeholderTextColor={c.muted}
+        style={field}
+      />
+      <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText>
     </View>
   );
   const dayField = (
@@ -456,7 +475,10 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
           {error}
         </AppText>
       ) : null}
-      {!valid && loanValid ? (
+      {!billDayValid ? (
+        <AppText variant="small" tone="negative">{t('addflow.billDayInvalid')}</AppText>
+      ) : null}
+      {!valid && billDayValid && loanValid ? (
         <AppText variant="small" tone="muted">
           {name.trim() === '' ? t('commitments.need.name') : amount === null || amount <= 0 ? t('commitments.need.amount') : t('commitments.need.day')}
         </AppText>
@@ -467,7 +489,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         onPress={() =>
           run(() =>
             onSave({
-              name: name.trim(), amount: amount ?? 0, dayOfMonth: day, kind, active,
+              name: name.trim(), amount: amount ?? 0, dayOfMonth: day, billDayOfMonth: billDay, kind, active,
               categoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
               startDate: existing?.startDate ?? today,
               startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
@@ -544,6 +566,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
               </View>
             </Section>
             <Section title={t('loans.sec.schedule')}>
+              {billDayField}
               {dayField}
               <View style={{ gap: 8 }}>
                 <AppText variant="smallStrong">{t('loans.schedule')}</AppText>
@@ -598,6 +621,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                 </AppText>
               </View>
               <AmountInput plain required label={t(variable ? 'commitments.estimate' : 'common.amount')} value={amountText} onChange={(text) => setAmountText(text)} />
+              {billDayField}
               {dayField}
               <View style={{ gap: 8 }}>
                 <Label text={t('addflow.repeat')} />

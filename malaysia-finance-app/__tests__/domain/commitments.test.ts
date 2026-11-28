@@ -35,7 +35,7 @@ describe('daysUntil', () => {
 
 describe('monthlyCommitmentTotal', () => {
   const c = (amount: number, active: boolean): Commitment => ({
-    id: 1, name: 'x', amount, dayOfMonth: 1, kind: 'bill', active,
+    id: 1, name: 'x', amount, dayOfMonth: 1, billDayOfMonth: null, kind: 'bill', active,
     categoryId: null, paymentMethodId: null, reliefId: null, autoRecord: false, startDate: null, lastAutoDue: null, variable: false, ...NO_LOAN, startsOn: null, endsOn: null,
   });
   test('sums active commitments only', () => {

@@ -158,6 +158,24 @@ describe('Bills: mark paid', () => {
 });
 
 describe('Bills: sheet fields', () => {
+  test('stores and displays the bill date separately from the payment deadline', async () => {
+    const db = await freshDb();
+    await bill(db, { name: 'Electricity', amount: 5000, day: 5, start: '2026-10-20' });
+    await renderWithData(db, <Commitments />);
+    await waitFor(() => expect(screen.getByText('Electricity')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Electricity'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+    await fireEvent.changeText(screen.getByLabelText('Bill day each month'), '28');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByText('Bill date 28 Oct')).toBeTruthy());
+    expect(screen.getByText('Due 5 Nov')).toBeTruthy();
+    expect(await db.get('SELECT bill_day_of_month, day_of_month FROM commitments')).toEqual({ bill_day_of_month: 28, day_of_month: 5 });
+    await fireEvent.press(screen.getByText('Electricity'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
+    expect(screen.getAllByText('Bill date 28 Oct')).toHaveLength(2);
+    expect(screen.getByText('Due 5 Nov · Paid 24 Oct')).toBeTruthy();
+  });
+
   test('a new bill saves category, payment method, relief tag, automatic recording and its start date', async () => {
     const db = await freshDb();
     await renderWithData(db, <Commitments />);

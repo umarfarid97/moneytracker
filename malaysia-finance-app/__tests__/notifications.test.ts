@@ -23,7 +23,7 @@ jest.mock('expo-notifications', () => ({
 const n = jest.mocked(Notifications);
 const now = new Date('2026-10-20T04:00:00Z');
 const c = (id: number, name: string, amount: number, dayOfMonth: number, active = true): Commitment => ({
-  id, name, amount, dayOfMonth, kind: 'bill', active,
+  id, name, amount, dayOfMonth, billDayOfMonth: null, kind: 'bill', active,
   categoryId: null, paymentMethodId: null, reliefId: null, autoRecord: false, startDate: null, lastAutoDue: null, variable: false, ...NO_LOAN, startsOn: null, endsOn: null,
 });
 

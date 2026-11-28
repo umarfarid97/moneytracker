@@ -162,9 +162,17 @@ describe('bill start and end dates', () => {
 
   test('bills saved before the dates existed have no limits', async () => {
     const old = await createTestDb();
-    await migrate(old, MIGRATIONS.slice(0, MIGRATIONS.length - 1));
+    await migrate(old, MIGRATIONS.slice(0, 17));
     await old.run("INSERT INTO commitments (name, amount, day_of_month, kind) VALUES ('Astro', 8900, 5, 'subscription')");
     await migrate(old);
     expect((await listCommitments(old))[0]).toMatchObject({ name: 'Astro', startsOn: null, endsOn: null });
   });
+});
+
+test('upgrading a recurring bill preserves its due day and leaves the bill day blank', async () => {
+  const old = await createTestDb();
+  await migrate(old, MIGRATIONS.slice(0, 20));
+  await old.run("INSERT INTO commitments (name, amount, day_of_month, kind) VALUES ('Astro', 8900, 5, 'subscription')");
+  await migrate(old);
+  expect((await listCommitments(old))[0]).toMatchObject({ dayOfMonth: 5, billDayOfMonth: null });
 });

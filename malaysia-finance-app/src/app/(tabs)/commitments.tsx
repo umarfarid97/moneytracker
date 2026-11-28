@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
-  applyBillChange, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
+  applyBillChange, billDateForDueDate, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
 import { nextScheduledDue } from '@/domain/commitments';
@@ -160,6 +160,7 @@ export default function Commitments() {
     const dueToday = status.state === 'due';
     const dueSoon = status.state === 'upcoming' && status.days <= DUE_SOON_DAYS;
     const paid = status.state === 'paid' || loan?.paidOff;
+    const billDate = payableDate === null ? null : billDateForDueDate(item, payableDate);
     const badgeColor = overdue ? c.negative : c.warning;
     const urgent = overdue || dueToday || dueSoon;
     const dateDetail = status.state === 'paid' && payableDate !== null
@@ -202,6 +203,7 @@ export default function Commitments() {
             </View>
             {dateDetail !== null ? <AppText variant="small" tone="muted">{dateDetail}</AppText> : null}
           </View>
+          {billDate !== null ? <AppText variant="small" tone="muted">{t(status.state === 'paid' ? 'addflow.nextBillDate' : 'addflow.billDate', { date: dayMonth(billDate) })}</AppText> : null}
           {item.startsOn !== null && item.startsOn > today ? (
             <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
           ) : null}
