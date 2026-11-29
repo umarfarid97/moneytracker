@@ -19,6 +19,8 @@ type Props = {
   footer?: ReactNode;
   /** A full-screen page instead of a bottom sheet, with the title centred between a back arrow and a close cross. */
   tall?: boolean;
+  /** Uses a larger, left-aligned heading in a tall sheet. */
+  leadingTitle?: boolean;
   /** Shows a back arrow on the left of a `tall` sheet. */
   onBack?: () => void;
 };
@@ -26,7 +28,7 @@ type Props = {
 const DISMISS_DISTANCE = 120;
 
 /** Bottom sheet: slides up, closes by dragging down, the backdrop or the close button. */
-export function Sheet({ visible, title, onClose, children, footer, tall = false, onBack }: Props) {
+export function Sheet({ visible, title, onClose, children, footer, tall = false, leadingTitle = false, onBack }: Props) {
   const { c } = useTheme();
   const { height } = useWindowDimensions();
   const reduced = useMotion();
@@ -103,14 +105,17 @@ export function Sheet({ visible, title, onClose, children, footer, tall = false,
         <SafeAreaView style={{ flex: 1, backgroundColor: c.ground }}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 }}>
-              <View style={{ width: 32 }}>
-                {onBack ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('addflow.back')} onPress={onBack} hitSlop={12}>
-                    <Ionicons name="chevron-back" size={24} color={c.text} />
-                  </Pressable>
-                ) : null}
-              </View>
-              <AppText variant="bodyStrong" style={{ flexShrink: 1, textAlign: 'center' }}>{title}</AppText>
+              {leadingTitle && !onBack ? null : (
+                <View style={{ width: 32 }}>
+                  {onBack ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('addflow.back')} onPress={onBack} hitSlop={12}>
+                      <Ionicons name="chevron-back" size={24} color={c.text} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              )}
+              <AppText variant={leadingTitle ? 'title' : 'bodyStrong'}
+                style={{ flexShrink: 1, textAlign: leadingTitle ? 'left' : 'center' }}>{title}</AppText>
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} hitSlop={12} style={{ width: 32, alignItems: 'flex-end' }}>
                 <Ionicons name="close" size={24} color={c.text} />
               </Pressable>

@@ -16,10 +16,11 @@ type Props = {
   onChange: (reliefId: string | null) => void;
   compact?: boolean;
   sideBySide?: boolean;
+  grouped?: boolean;
 };
 
 /** A field that opens a searchable list of tax reliefs; "No tax relief" clears the choice. */
-export function ReliefPicker({ reliefs, value, onChange, compact = false, sideBySide = false }: Props) {
+export function ReliefPicker({ reliefs, value, onChange, compact = false, sideBySide = false, grouped = false }: Props) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -45,7 +46,7 @@ export function ReliefPicker({ reliefs, value, onChange, compact = false, sideBy
         accessibilityState={{ expanded: open }}
         accessibilityValue={{ text: selected ? reliefLabel(selected) : t('relief.valueNone') }}
         onPress={() => setOpen(true)}
-        style={sideBySide ? formRow(c.control) : {
+        style={sideBySide ? [formRow(c.control), grouped ? { borderWidth: 0, paddingHorizontal: 0 } : null] : {
           minHeight: compact ? 44 : controlHeight,
           borderRadius: radius.control,
           backgroundColor: c.surface,

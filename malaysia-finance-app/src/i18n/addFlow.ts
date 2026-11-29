@@ -1,13 +1,11 @@
 /** Strings for the Add commitment chooser and the restyled bill, loan and other forms (merged into `en` and `ms`). */
 export const addFlowEn = {
-  'addflow.choose.title': 'What would you like to add?',
-  'addflow.choose.sub': 'Choose the type of commitment to track.',
   'addflow.bill.title': 'Bills',
-  'addflow.bill.desc': 'Recurring monthly bills like utilities, internet, mobile, insurance, etc.',
+  'addflow.bill.desc': 'Utilities, mobile and insurance',
   'addflow.loan.title': 'Loan / Instalment',
-  'addflow.loan.desc': 'Housing loan, car loan, personal loan or any instalment.',
+  'addflow.loan.desc': 'Home, car and other instalments',
   'addflow.other.title': 'Subscription',
-  'addflow.other.desc': 'E.g. streaming, family support, savings plan, or any other recurring payment.',
+  'addflow.other.desc': 'Streaming, apps and memberships',
   'addflow.bill.sub': 'Add your recurring bill details.',
   'addflow.loan.sub': 'Add your loan or instalment details.',
   'addflow.other.sub': 'Add your subscription or other recurring payment.',
@@ -41,14 +39,12 @@ export const addFlowEn = {
 } as const;
 
 export const addFlowMs: Record<keyof typeof addFlowEn, string> = {
-  'addflow.choose.title': 'Apa yang anda mahu tambah?',
-  'addflow.choose.sub': 'Pilih jenis komitmen untuk dijejaki.',
   'addflow.bill.title': 'Bil',
-  'addflow.bill.desc': 'Bil bulanan berulang seperti utiliti, internet, telefon, insurans dan lain-lain.',
+  'addflow.bill.desc': 'Utiliti, telefon dan insurans',
   'addflow.loan.title': 'Pinjaman / Ansuran',
-  'addflow.loan.desc': 'Pinjaman rumah, kereta, peribadi atau mana-mana ansuran.',
+  'addflow.loan.desc': 'Rumah, kereta dan ansuran lain',
   'addflow.other.title': 'Langganan',
-  'addflow.other.desc': 'Cth. penstriman, nafkah keluarga, pelan simpanan atau bayaran berulang lain.',
+  'addflow.other.desc': 'Penstriman, aplikasi dan keahlian',
   'addflow.bill.sub': 'Masukkan butiran bil berulang anda.',
   'addflow.loan.sub': 'Masukkan butiran pinjaman atau ansuran anda.',
   'addflow.other.sub': 'Masukkan langganan atau bayaran berulang anda.',

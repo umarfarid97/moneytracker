@@ -74,15 +74,6 @@ function Label({ text, required = false }: { text: string; required?: boolean })
   );
 }
 
-/** A round icon on a tinted disc: `tone` is the icon colour and the disc is a soft wash of it. */
-function TintDisc({ icon, tone, size = 48 }: { icon: keyof typeof Ionicons.glyphMap; tone: string; size?: number }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${tone}26`, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={Math.round(size * 0.5)} color={tone} />
-    </View>
-  );
-}
-
 function SelectRow({ label, value, leading, open, onPress, grouped = false }: {
   label: string; value: string; leading?: ReactNode; open?: boolean; onPress?: () => void; grouped?: boolean;
 }) {
@@ -273,12 +264,12 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       open={picker === 'category'} onPress={() => setPicker('category')} />
   );
   const methodBlock = (
-    <SelectRow label={t('method.field')} value={selectedMethod ? methodLabel(selectedMethod.name) : t('methods.noMethod')}
+    <SelectRow grouped label={t('method.field')} value={selectedMethod ? methodLabel(selectedMethod.name) : t('methods.noMethod')}
       leading={selectedMethod ? methodIcon(selectedMethod) : null}
       open={picker === 'method'} onPress={() => setPicker('method')} />
   );
   const reliefBlock = (
-    <ReliefPicker sideBySide reliefs={reliefs} value={reliefId} onChange={setReliefId} />
+    <ReliefPicker sideBySide grouped reliefs={reliefs} value={reliefId} onChange={setReliefId} />
   );
   const dateColumn = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
     <View style={scheduleColumn}>
@@ -310,7 +301,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   // A bill that changes every month can't be recorded for you: its amount is only known when paid.
   const autoRow = isVariable ? null : (
     <View style={{ gap: 4 }}>
-      <FieldRow label={t('commitments.auto')}>
+      <FieldRow grouped label={t('commitments.auto')}>
         <View style={{ alignItems: 'flex-end' }}>
           <Toggle accessibilityLabel={t('commitments.auto')} value={auto} onValueChange={setAuto} />
         </View>
@@ -328,11 +319,15 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     setStep('form');
   };
 
+  const divider = <View style={{ height: 1, backgroundColor: c.border }} />;
   const moreOptions = (
     <Section title={t('addflow.more')}>
-      {methodBlock}
-      {reliefBlock}
-      {autoRow}
+      <View>
+        {methodBlock}
+        {divider}
+        {reliefBlock}
+        {autoRow ? <>{divider}{autoRow}</> : null}
+      </View>
     </Section>
   );
 
@@ -422,7 +417,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     );
   };
 
-  const divider = <View style={{ height: 1, backgroundColor: c.border }} />;
   const details = (
     <Section title={t('addflow.details')}>
       <View>
@@ -443,33 +437,28 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   );
 
   const chooser = (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.card, backgroundColor: c.accentSoft }}>
-        <TintDisc icon="document-text-outline" tone={c.accent} size={52} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="bodyStrong">{t('addflow.choose.title')}</AppText>
-          <AppText variant="small" tone="muted">{t('addflow.choose.sub')}</AppText>
-        </View>
-      </View>
-      {FLOWS.map((f) => {
-        const tone = f === 'bill' ? c.accent : f === 'loan' ? c.positive : c.negative;
-        return (
-          <PressableScale
-            key={f}
-            accessibilityRole="button"
-            accessibilityLabel={`${t(`addflow.${f}.title`)}. ${t(`addflow.${f}.desc`)}`}
-            onPress={() => chooseFlow(f)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.card, backgroundColor: `${tone}14`, borderWidth: 1, borderColor: `${tone}33` }}
-          >
-            <TintDisc icon={FLOW_ICON[f]} tone={tone} size={56} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="bodyStrong">{t(`addflow.${f}.title`)}</AppText>
-              <AppText variant="small" tone="muted">{t(`addflow.${f}.desc`)}</AppText>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={c.text} />
-          </PressableScale>
-        );
-      })}
+    <View style={{ backgroundColor: c.surface, borderRadius: radius.card, paddingHorizontal: 14 }}>
+      {FLOWS.map((flow, index) => (
+        <PressableScale
+          key={flow}
+          accessibilityRole="button"
+          accessibilityLabel={`${t(`addflow.${flow}.title`)}. ${t(`addflow.${flow}.desc`)}`}
+          onPress={() => chooseFlow(flow)}
+          style={{
+            minHeight: 72, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12,
+            borderTopWidth: index === 0 ? 0 : 1, borderTopColor: c.border,
+          }}
+        >
+          <View style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={FLOW_ICON[flow]} size={23} color={c.accent} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="bodyStrong">{t(`addflow.${flow}.title`)}</AppText>
+            <AppText variant="small" tone="muted">{t(`addflow.${flow}.desc`)}</AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.accent} />
+        </PressableScale>
+      ))}
     </View>
   );
 
@@ -516,6 +505,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     <>
       <Sheet
         tall
+        leadingTitle={choosing}
         visible={visible}
         title={existing ? t('commitments.edit') : t(choosing ? 'commitments.add' : `addflow.screen.${flow}`)}
         onClose={onClose}
