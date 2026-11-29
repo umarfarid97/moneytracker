@@ -1,3 +1,4 @@
+import { nextScheduledDue, nextReminderFor } from '@/domain/commitments';
 import { NO_LOAN } from '@/domain/loanTracker';
 import { applyBillChange, billDateForDueDate, billEstimate, billStatus, clampPaymentDate, payMode, lastPaidFor, missedDueDates, paidDueDatesFor, previousDueDate } from '@/domain/bills';
 import type { Commitment, Expense } from '@/domain/types';
@@ -12,6 +13,25 @@ test('bill dates keep their own monthly cycle when February clips the due day', 
   const schedule = { billDayOfMonth: 31, dayOfMonth: 30 };
   expect(billDateForDueDate(schedule, '2027-02-28')).toBe('2027-01-31');
   expect(billDateForDueDate(schedule, '2027-03-30')).toBe('2027-02-28');
+});
+
+test('weekly billing rolls forward on the selected weekday and catches up missed occurrences', () => {
+  const c = bill({ frequency: 'weekly', dayOfMonth: 5, startDate: '2026-10-01' });
+  expect(missedDueDates(c, '2026-10-17')).toEqual(['2026-10-02', '2026-10-09', '2026-10-16']);
+  expect(billStatus({ commitment: c, today: '2026-10-17', paidDueDates: ['2026-10-16'] })).toMatchObject({ state: 'overdue', dueDate: '2026-10-02' });
+});
+
+test('daily bills become payable on their own due date', () => {
+  const c = bill({ frequency: 'daily' });
+  expect(billDateForDueDate(c, '2026-10-20')).toBe('2026-10-20');
+});
+
+test('yearly plans keep their configured day when a short month has passed', () => {
+  const c = bill({ frequency: 'yearly', dueMonth: 2, dayOfMonth: 29, billLeadDays: 10 });
+  expect(nextScheduledDue(c, '2027-01-01')).toBe('2027-02-28');
+  expect(nextScheduledDue(c, '2027-03-01')).toBe('2028-02-29');
+  expect(billDateForDueDate(c, '2028-02-29')).toBe('2028-02-19');
+  expect(nextReminderFor(c, new Date('2027-02-26T09:00:00Z'))?.dueDate).toBe('2027-02-28');
 });
 
 describe('previousDueDate', () => {

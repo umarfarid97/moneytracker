@@ -180,6 +180,12 @@ export const MIGRATIONS: string[] = [
   `,
   `ALTER TABLE commitments ADD COLUMN bill_day_of_month INTEGER
     CHECK (bill_day_of_month BETWEEN 1 AND 31);`,
+  `
+  ALTER TABLE commitments ADD COLUMN frequency TEXT NOT NULL DEFAULT 'monthly'
+    CHECK (frequency IN ('daily', 'weekly', 'monthly', 'yearly'));
+  ALTER TABLE commitments ADD COLUMN due_month INTEGER CHECK (due_month BETWEEN 1 AND 12);
+  ALTER TABLE commitments ADD COLUMN bill_lead_days INTEGER CHECK (bill_lead_days BETWEEN 0 AND 364);
+  `,
 ];
 
 function projectsMigration(): string {

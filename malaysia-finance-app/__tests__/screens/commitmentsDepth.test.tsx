@@ -178,6 +178,34 @@ describe('Bills: mark paid', () => {
 });
 
 describe('Bills: sheet fields', () => {
+  test('the repeat picker shows frequency-specific fields and saves a weekly due day', async () => {
+    const db = await freshDb();
+    await renderWithData(db, <Commitments />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add commitment' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
+    const chooseFrequency = async (value: string) => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Repeat' }));
+      await fireEvent.press(screen.getByRole('button', { name: value }));
+    };
+    await chooseFrequency('Daily');
+    expect(screen.queryByLabelText('Day of month')).toBeNull();
+    await chooseFrequency('Yearly');
+    expect(screen.getByRole('button', { name: 'Due month' })).toBeTruthy();
+    expect(screen.getByLabelText('Day of month')).toBeTruthy();
+    await chooseFrequency('Weekly');
+    expect(screen.queryByLabelText('Day of month')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Due weekday' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Fri' }));
+    await fireEvent.changeText(screen.getByLabelText('Bill days before due'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Weekly delivery');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '10');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save bill' }));
+    await screen.findByText('Weekly delivery');
+    expect(await db.get('SELECT frequency, day_of_month, bill_lead_days FROM commitments')).toEqual({
+      frequency: 'weekly', day_of_month: 5, bill_lead_days: 2,
+    });
+  });
+
   test('opens the optional date picker from its empty row and lets the date be cleared', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Water', amount: 3000, day: 28 });

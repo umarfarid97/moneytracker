@@ -91,7 +91,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
               : t('commitments.markPaidFor', { name: bill.name, amount: formatRM(suggested ?? bill.amount) })}
           </AppText>
         ) : null}
-        {billDate !== null ? <AppText variant="small" tone="muted">{t('addflow.billDate', { date: dayMonth(billDate) })}</AppText> : null}
+        {billDate !== null && bill?.frequency !== 'daily' ? <AppText variant="small" tone="muted">{t('addflow.billDate', { date: dayMonth(billDate) })}</AppText> : null}
         {dueDate !== null ? (
           <AppText variant="smallStrong">{t('commitments.paymentDates', { due: dayMonth(dueDate), paid: dayMonth(date) })}</AppText>
         ) : null}

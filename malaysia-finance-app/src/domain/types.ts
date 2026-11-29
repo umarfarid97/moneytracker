@@ -45,6 +45,7 @@ export function withExpenseDefaults(input: NewExpense): Omit<Expense, 'id'> {
 }
 
 export type Budget = { categoryId: number; month: string; limit: Sen };
+export type CommitmentFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type CommitmentKind = 'bill' | 'loan' | 'subscription';
 export type LoanType = 'home' | 'car' | 'ptptn' | 'personal' | 'bnpl' | 'installment';
 
@@ -52,7 +53,12 @@ export type Commitment = {
   id: number;
   name: string;
   amount: Sen;
+  /** Day of the month, or ISO weekday (1–7) for weekly commitments. */
   dayOfMonth: number;
+  /** Older data defaults to a monthly schedule. */
+  frequency?: CommitmentFrequency;
+  dueMonth?: number | null;
+  billLeadDays?: number | null;
   /** Monthly statement day, independent of the payment due day. */
   billDayOfMonth: number | null;
   kind: CommitmentKind;
@@ -94,6 +100,9 @@ export type NewCommitment = Omit<Commitment, 'id' | CommitmentExtras> & Partial<
 export function withCommitmentDefaults(input: NewCommitment): Omit<Commitment, 'id'> {
   return {
     billDayOfMonth: null,
+    frequency: 'monthly',
+    dueMonth: null,
+    billLeadDays: null,
     categoryId: null,
     paymentMethodId: null,
     reliefId: null,

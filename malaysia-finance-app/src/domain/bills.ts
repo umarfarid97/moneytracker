@@ -1,4 +1,4 @@
-import { daysUntil, nextScheduledDue } from './commitments';
+import { daysUntil, nextScheduledDue, occurrencesPerYear, previousScheduledDue, shiftDue, type Recurrence } from './commitments';
 import { periodKey } from './budgetPeriod';
 import { addDays, daysInMonth, monthKey } from './dates';
 import type { Commitment, Expense } from './types';
@@ -17,16 +17,20 @@ export function previousDueDate(dayOfMonth: number, today: string): string {
 
 /** Maps each deadline to its statement month, even when a short month clamps both days. */
 export function billDateForDueDate(
-  schedule: Pick<Commitment, 'billDayOfMonth' | 'dayOfMonth'>,
+  schedule: Recurrence & Pick<Commitment, 'billDayOfMonth' | 'billLeadDays'>,
   dueDate: string,
 ): string | null {
+  if (schedule.frequency === 'daily') return dueDate;
+  if (schedule.frequency === 'weekly' || schedule.frequency === 'yearly') {
+    return schedule.billLeadDays == null ? null : addDays(dueDate, -schedule.billLeadDays);
+  }
   const { billDayOfMonth, dayOfMonth } = schedule;
   if (billDayOfMonth === null) return null;
   const statementMonthEnd = billDayOfMonth > dayOfMonth ? addDays(`${monthKey(dueDate)}-01`, -1) : dueDate;
   return previousDueDate(billDayOfMonth, statementMonthEnd);
 }
 
-export function isBillReleased(schedule: Pick<Commitment, 'billDayOfMonth' | 'dayOfMonth'>, dueDate: string, date: string): boolean {
+export function isBillReleased(schedule: Parameters<typeof billDateForDueDate>[0], dueDate: string, date: string): boolean {
   const billDate = billDateForDueDate(schedule, dueDate);
   return billDate === null || date >= billDate;
 }
@@ -52,17 +56,20 @@ export function billStatus(i: { commitment: Commitment; today: string; paidDueDa
   const untilNext = next === null ? 0 : daysUntil(next, today);
   if (!c.active) return { state: 'paused', dueDate: next ?? c.endsOn ?? today, days: untilNext };
 
-  // After the end date the last due date is the one on or before it.
-  const prev = previousDueDate(c.dayOfMonth, c.endsOn !== null && c.endsOn < today ? c.endsOn : today);
-  // Due dates before the bill was added or started never count; a bill with no start date has no history to judge.
-  const prevCounts = c.startDate !== null && prev >= c.startDate && (c.startsOn === null || prev >= c.startsOn);
-  if (prevCounts && !paid.has(prev)) {
-    return prev === today
-      ? { state: 'due', dueDate: prev, days: 0 }
-      : { state: 'overdue', dueDate: prev, days: daysUntil(today, prev) };
+  const monthly = (c.frequency ?? 'monthly') === 'monthly';
+  const prev = previousScheduledDue(c, today);
+  const prevCounts = prev !== null && c.startDate !== null && prev >= c.startDate;
+  // Frequent schedules offer the oldest outstanding occurrence in the catch-up window.
+  const unpaid = monthly
+    ? prevCounts && !paid.has(prev) ? prev : undefined
+    : missedDueDates({ ...c, lastAutoDue: null }, today).find((due) => !paid.has(due));
+  if (unpaid !== undefined) {
+    return unpaid === today
+      ? { state: 'due', dueDate: unpaid, days: 0 }
+      : { state: 'overdue', dueDate: unpaid, days: daysUntil(today, unpaid) };
   }
   if (next === null) return { state: 'ended', dueDate: c.endsOn ?? today, days: 0 };
-  if (paid.has(next) || (prevCounts && monthKey(prev) === monthKey(today))) {
+  if (paid.has(next) || (monthly && prevCounts && monthKey(prev) === monthKey(today))) {
     return { state: 'paid', dueDate: next, days: untilNext };
   }
   return { state: 'upcoming', dueDate: next, days: untilNext };
@@ -94,18 +101,18 @@ export function paidDueDatesFor(commitmentId: number, expenses: Expense[]): stri
 
 /**
  * Due dates auto-record still has to handle: after the last one it handled, not before the bill was
- * added, up to today. Oldest first, at most the latest 12.
+ * added, up to today. Oldest first, with up to one year's worth of occurrences.
  */
 export function missedDueDates(c: Commitment, today: string): string[] {
   const out: string[] = [];
   if (c.startDate === null) return out;
-  // Nothing falls due after the end date, so look back from it once it has passed.
-  let cursor = previousDueDate(c.dayOfMonth, c.endsOn !== null && c.endsOn < today ? c.endsOn : today);
-  for (let i = 0; i < 12; i++) {
+  let cursor = previousScheduledDue(c, today);
+  const limit = Math.ceil(occurrencesPerYear(c));
+  for (let i = 0; i < limit && cursor !== null; i++) {
     if (cursor < c.startDate || (c.startsOn !== null && cursor < c.startsOn)) break;
     if (c.lastAutoDue !== null && cursor <= c.lastAutoDue) break;
     out.unshift(cursor);
-    cursor = previousDueDate(c.dayOfMonth, addDays(cursor, -1));
+    cursor = shiftDue(c, cursor, -1);
   }
   return out;
 }
@@ -121,9 +128,9 @@ export function missedDueDates(c: Commitment, today: string): string[] {
 export function applyBillChange(old: Commitment | null, next: Commitment, today: string): Commitment {
   if (!old) return next;
   const resumed = !old.active && next.active;
-  const dayChanged = old.dayOfMonth !== next.dayOfMonth;
-  if (resumed || dayChanged) return { ...next, startDate: today, lastAutoDue: null };
-  if (!old.autoRecord && next.autoRecord) return { ...next, lastAutoDue: previousDueDate(next.dayOfMonth, today) };
+  const scheduleChanged = old.dayOfMonth !== next.dayOfMonth || (old.frequency ?? 'monthly') !== (next.frequency ?? 'monthly') || (old.dueMonth ?? null) !== (next.dueMonth ?? null);
+  if (resumed || scheduleChanged) return { ...next, startDate: today, lastAutoDue: null };
+  if (!old.autoRecord && next.autoRecord) return { ...next, lastAutoDue: previousScheduledDue(next, today) };
   return next;
 }
 

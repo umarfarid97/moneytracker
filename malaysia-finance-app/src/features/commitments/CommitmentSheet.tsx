@@ -3,15 +3,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { TextInput, View } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
+import { FREQUENCIES, isoWeekday } from '@/domain/commitments';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
 import { BNPL_PROVIDERS, instalmentNumber, LOAN_TYPES, startFromCycle } from '@/domain/loanTracker';
-import { isValidDate } from '@/domain/dates';
+import { daysInMonth, isValidDate } from '@/domain/dates';
 import { parsePercent, parseRM, senToInput, type Sen } from '@/domain/money';
-import type { Commitment, CommitmentKind, LoanType, NewCommitment } from '@/domain/types';
+import type { Commitment, CommitmentFrequency, CommitmentKind, LoanType, NewCommitment } from '@/domain/types';
 import { useCategories } from '@/hooks/useCategories';
 import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 import { useToday } from '@/hooks/useToday';
-import { methodLabel } from '@/i18n/content';
+import { methodLabel, monthName, weekdayName } from '@/i18n/content';
 import { t } from '@/i18n/t';
 import { AmountInput } from '@/ui/AmountInput';
 import { AppText } from '@/ui/AppText';
@@ -107,7 +108,7 @@ function FieldRow({ label, required, children, grouped = false }: { label: strin
   );
 }
 
-type Picker = 'suggestions' | 'category' | 'method' | 'amountType' | 'schedule';
+type Picker = 'suggestions' | 'category' | 'method' | 'amountType' | 'schedule' | 'frequency' | 'weekday' | 'dueMonth';
 
 /** Mount with a fresh `key` each time it opens so the fields start from `existing`. */
 export function CommitmentSheet({ visible, existing, currentBalance = null, onClose, onSave, onDelete }: Props) {
@@ -120,7 +121,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const [name, setName] = useState(existing?.name ?? '');
   const [amountText, setAmountText] = useState(existing ? senToInput(existing.amount) : '');
   const [billDayText, setBillDayText] = useState(existing?.billDayOfMonth?.toString() ?? '');
-  const [dayText, setDayText] = useState(existing ? String(existing.dayOfMonth) : '');
+  const [frequency, setFrequency] = useState<CommitmentFrequency>(existing?.frequency ?? 'monthly');
+  const [dayText, setDayText] = useState(existing && existing.frequency !== 'daily' && existing.frequency !== 'weekly' ? String(existing.dayOfMonth) : '');
+  const [weekday, setWeekday] = useState(existing?.frequency === 'weekly' ? existing.dayOfMonth : isoWeekday(today));
+  const [dueMonth, setDueMonth] = useState(existing?.dueMonth ?? Number(today.slice(5, 7)));
+  const [billLeadText, setBillLeadText] = useState(existing?.billLeadDays?.toString() ?? '');
   const [kind, setKind] = useState<CommitmentKind>(existing?.kind ?? 'bill');
   const [active, setActive] = useState(existing?.active ?? true);
   const [categoryId, setCategoryId] = useState<number | null>(
@@ -150,6 +155,9 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const isLoan = kind === 'loan';
   /** Loans are always a fixed payment, so the fixed / changes-monthly choice only applies to the rest. */
   const isVariable = variable && !isLoan;
+  const monthly = frequency === 'monthly';
+  const variableLabel = t(monthly ? 'commitments.type.variable' : 'addflow.variableAmount');
+  const cycleLabel = t(monthly ? 'loans.cycleNo' : 'addflow.cycleNo');
   const optionalRM = (text: string) => (text.trim() === '' ? null : parseRM(text));
   const balance = optionalRM(balanceText);
   const original = optionalRM(originalText);
@@ -165,12 +173,18 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       (rateText.trim() === '' || rate !== null));
 
   const amount = parseRM(amountText);
-  const day = /^\d{1,2}$/.test(dayText.trim()) ? Number(dayText) : NaN;
+  const day = frequency === 'daily' ? 1 : frequency === 'weekly' ? weekday
+    : /^\d{1,2}$/.test(dayText.trim()) ? Number(dayText) : NaN;
+  const recurrence = { frequency, dayOfMonth: day, dueMonth: frequency === 'yearly' ? dueMonth : null };
   const datesOk =
     (!hasStart || isValidDate(startsOn)) && (!hasEnd || isValidDate(endsOn)) && (!hasStart || !hasEnd || endsOn >= startsOn);
-  const billDay = billDayText.trim() === '' ? null : Number(billDayText);
+  const billDay = frequency !== 'monthly' || billDayText.trim() === '' ? null : Number(billDayText);
+  const billLeadDays = (frequency === 'weekly' || frequency === 'yearly') && billLeadText !== '' ? Number(billLeadText) : null;
+  const maxDueDay = frequency === 'yearly' ? daysInMonth(2024, dueMonth) : 31;
+  const maxLeadDays = frequency === 'weekly' ? 6 : 364;
+  const billLeadValid = billLeadDays === null || (Number.isInteger(billLeadDays) && billLeadDays >= 0 && billLeadDays <= maxLeadDays);
   const billDayValid = billDay === null || (Number.isInteger(billDay) && billDay >= 1 && billDay <= 31);
-  const valid = billDayValid && name.trim() !== '' && amount !== null && amount > 0 && day >= 1 && day <= 31 && loanValid && datesOk;
+  const valid = billLeadValid && billDayValid && name.trim() !== '' && amount !== null && amount > 0 && day >= 1 && day <= maxDueDay && loanValid && datesOk;
 
   async function run(action: () => Promise<boolean | void>) {
     setBusy(true);
@@ -191,14 +205,14 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   function loanFields(): Pick<Commitment, 'loanType' | 'loanBalance' | 'loanBalanceDate' | 'loanOriginal' | 'loanRatePct' | 'loanStart'> {
     if (!isLoan) return { loanType: null, loanBalance: null, loanBalanceDate: null, loanOriginal: null, loanRatePct: null, loanStart: null };
     const unchanged =
-      existing?.loanBalance != null && balance === startBalance && rate === existing.loanRatePct;
+      existing?.loanBalance != null && balance === startBalance && rate === existing.loanRatePct && frequency === (existing.frequency ?? 'monthly');
     return {
       loanType,
       loanBalance: unchanged ? existing!.loanBalance : balance,
       loanBalanceDate: balance === null ? null : unchanged ? existing!.loanBalanceDate : today,
       loanOriginal: original,
       loanRatePct: rate,
-      loanStart: schedule === 'none' ? null : schedule === 'start' ? loanStart : startFromCycle(cycle, day, today),
+      loanStart: schedule === 'none' ? null : schedule === 'start' ? loanStart : startFromCycle(cycle, recurrence, today),
     };
   }
 
@@ -229,23 +243,45 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const schedulePair = { flexDirection: 'row', alignItems: 'stretch', gap: 12 } as const;
   const scheduleColumn = { flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' } as const;
   const dayInput = { ...field, ...formRow(c.control), textAlign: 'left' } as const;
-  const monthlyDays = (
+  const scheduleFields = (
     <>
-      <View style={schedulePair}>
-        <View style={scheduleColumn}>
-          <Label text={t('addflow.billDayShort')} />
-          <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
-            onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
-            keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
+      <SelectRow label={t('addflow.repeat')} value={t(`addflow.frequency.${frequency}`)}
+        open={picker === 'frequency'} onPress={() => setPicker('frequency')} />
+      {frequency === 'weekly' ? (
+        <SelectRow label={t('addflow.dueWeekday')} value={weekdayName(weekday % 7)}
+          open={picker === 'weekday'} onPress={() => setPicker('weekday')} />
+      ) : null}
+      {frequency === 'yearly' ? (
+        <SelectRow label={t('addflow.dueMonth')} value={monthName(dueMonth)}
+          open={picker === 'dueMonth'} onPress={() => setPicker('dueMonth')} />
+      ) : null}
+      {frequency === 'monthly' || frequency === 'yearly' ? (
+        <View style={schedulePair}>
+          {frequency === 'monthly' ? (
+            <View style={scheduleColumn}>
+              <Label text={t('addflow.billDayShort')} />
+              <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
+                onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
+                keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
+            </View>
+          ) : null}
+          <View style={scheduleColumn}>
+            <Label text={t('addflow.dueDayShort')} required />
+            <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
+              onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
+              keyboardType="number-pad" maxLength={2} placeholder={maxDueDay === 31 ? t('addflow.selectDay') : `1 – ${maxDueDay}`}
+              placeholderTextColor={c.muted} style={dayInput} />
+          </View>
         </View>
-        <View style={scheduleColumn}>
-          <Label text={t('addflow.dueDayShort')} required />
-          <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
-            onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
-            keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
-        </View>
-      </View>
-      <AppText variant="small" tone="muted">{t('addflow.repeatsMonthly')}</AppText>
+      ) : null}
+      {frequency === 'weekly' || frequency === 'yearly' ? (
+        <FieldRow label={t('addflow.billLeadDays')}>
+          <TextInput accessibilityLabel={t('addflow.billLeadDays')} value={billLeadText}
+            onChangeText={(text) => setBillLeadText(sanitizeNumber(text, 0))}
+            keyboardType="number-pad" maxLength={3} placeholder={`0–${maxLeadDays}`}
+            placeholderTextColor={c.muted} style={field} />
+        </FieldRow>
+      ) : null}
       {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
     </>
   );
@@ -381,19 +417,28 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const pickerTitles: Record<Picker, string> = {
     suggestions: t('addflow.suggestions'), category: t('addflow.category'), method: t('method.field'),
     amountType: t('addflow.amountType'), schedule: t('loans.schedule'),
+    frequency: t('addflow.repeat'), weekday: t('addflow.dueWeekday'), dueMonth: t('addflow.dueMonth'),
   };
   const pickerOptions = (dismiss: () => void) => {
     if (picker === 'suggestions') return suggestions(dismiss);
-    const options = picker === 'category' ? categories.map((cat) => ({
+    const options: { key: number | string; label: string; accessibilityLabel?: string; icon?: ReactNode; hint?: string; selected: boolean; select: () => void }[] = picker === 'category' ? categories.map((cat) => ({
       key: cat.id, label: cat.name, accessibilityLabel: `Bill category ${cat.name}`, icon: categoryIcon(cat),
       selected: cat.id === categoryId, select: () => setCategoryId(cat.id),
     })) : picker === 'method' ? methods.map((method) => ({
       key: method.id, label: methodLabel(method.name), accessibilityLabel: `Bill method ${method.name}`, icon: methodIcon(method),
       selected: method.id === methodId, select: () => setMethodId(method.id),
     })) : picker === 'amountType' ? ([false, true] as const).map((value) => ({
-      key: String(value), label: t(value ? 'commitments.type.variable' : 'commitments.type.fixed'),
-      hint: t(value ? 'commitments.type.variableHint' : 'commitments.type.fixedHint'),
+      key: String(value), label: value ? variableLabel : t('commitments.type.fixed'),
+      hint: t(value
+        ? monthly ? 'commitments.type.variableHint' : 'addflow.variableHint'
+        : monthly ? 'commitments.type.fixedHint' : 'addflow.fixedHint'),
       selected: variable === value, select: () => setVariable(value),
+    })) : picker === 'frequency' ? FREQUENCIES.map((value) => ({
+      key: value, label: t(`addflow.frequency.${value}`), selected: frequency === value, select: () => setFrequency(value),
+    })) : picker === 'weekday' ? Array.from({ length: 7 }, (_, index) => ({
+      key: index, label: weekdayName((index + 1) % 7), selected: weekday === index + 1, select: () => setWeekday(index + 1),
+    })) : picker === 'dueMonth' ? Array.from({ length: 12 }, (_, index) => ({
+      key: index, label: monthName(index + 1), selected: dueMonth === index + 1, select: () => setDueMonth(index + 1),
     })) : (['none', 'start', 'cycle'] as const).map((value) => ({
       key: value, label: t(`loans.schedule.${value}`), selected: schedule === value, select: () => setSchedule(value),
     }));
@@ -401,14 +446,14 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       <View style={{ gap: 4 }}>
         {options.map((option) => (
           <PressableScale key={option.key} accessibilityRole="button"
-            accessibilityLabel={'accessibilityLabel' in option ? option.accessibilityLabel : option.label}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
             accessibilityState={{ selected: option.selected }}
             onPress={() => { option.select(); dismiss(); }}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.control, backgroundColor: option.selected ? c.accentSoft : c.surface }}>
-            {'icon' in option ? option.icon : null}
+            {option.icon}
             <View style={{ flex: 1 }}>
               <AppText variant="body">{option.label}</AppText>
-              {'hint' in option ? <AppText variant="small" tone="muted">{option.hint}</AppText> : null}
+              {option.hint ? <AppText variant="small" tone="muted">{option.hint}</AppText> : null}
             </View>
             {option.selected ? <Ionicons name="checkmark" size={18} color={c.accent} /> : null}
           </PressableScale>
@@ -426,12 +471,12 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         {!isLoan ? (
           <>
             {divider}
-            <SelectRow grouped label={t('addflow.amountType')} value={t(variable ? 'commitments.type.variable' : 'commitments.type.fixed')}
+            <SelectRow grouped label={t('addflow.amountType')} value={variable ? variableLabel : t('commitments.type.fixed')}
               open={picker === 'amountType'} onPress={() => setPicker('amountType')} />
           </>
         ) : null}
       </View>
-      <AmountInput large highlighted required label={t(isLoan ? 'loans.payment' : variable ? 'commitments.estimate' : 'common.amount')}
+      <AmountInput large highlighted required label={t(isLoan ? monthly ? 'loans.payment' : 'addflow.paymentAmount' : variable ? 'commitments.estimate' : 'common.amount')}
         value={amountText} onChange={(text) => setAmountText(text)} />
     </Section>
   );
@@ -469,15 +514,18 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
           {error}
         </AppText>
       ) : null}
+      {!billLeadValid ? (
+        <AppText variant="small" tone="negative">{t('addflow.billLeadInvalid', { max: maxLeadDays })}</AppText>
+      ) : null}
       {!billDayValid ? (
         <AppText variant="small" tone="negative">{t('addflow.billDayInvalid')}</AppText>
       ) : null}
       {!datesOk ? (
         <AppText variant="small" tone="negative">{t('bill.endBeforeStart')}</AppText>
       ) : null}
-      {!valid && billDayValid && loanValid && datesOk ? (
+      {!valid && billLeadValid && billDayValid && loanValid && datesOk ? (
         <AppText variant="small" tone="muted">
-          {name.trim() === '' ? t('commitments.need.name') : amount === null || amount <= 0 ? t('commitments.need.amount') : t('commitments.need.day')}
+          {name.trim() === '' ? t('commitments.need.name') : amount === null || amount <= 0 ? t('commitments.need.amount') : t(frequency === 'yearly' ? 'addflow.dueDayInvalid' : 'commitments.need.day', { max: maxDueDay })}
         </AppText>
       ) : null}
       <Button
@@ -486,7 +534,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         onPress={() =>
           run(() =>
             onSave({
-              name: name.trim(), amount: amount ?? 0, dayOfMonth: day, billDayOfMonth: billDay, kind, active,
+              name: name.trim(), amount: amount ?? 0, ...recurrence, billDayOfMonth: billDay, billLeadDays, kind, active,
               categoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
               startDate: existing?.startDate ?? today,
               startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
@@ -533,7 +581,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                   </FieldRow>
                 </Section>
                 <Section title={t('loans.sec.schedule')}>
-                  {monthlyDays}
+                  {scheduleFields}
                   {datesBlock}
                   <View style={{ gap: 8 }}>
                     <SelectRow label={t('loans.schedule')} value={t(`loans.schedule.${schedule}`)}
@@ -543,16 +591,16 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                         <FieldRow label={t('loans.startDate')}>
                           <DateField borderless label={t('loans.startDate')} value={loanStart} onChange={setLoanStart} />
                         </FieldRow>
-                        {isValidDate(loanStart) && instalmentNumber({ loanStart }, today) !== null ? (
-                          <AppText variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber({ loanStart }, today)! })}</AppText>
+                        {isValidDate(loanStart) && instalmentNumber({ loanStart, frequency }, today) !== null ? (
+                          <AppText variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber({ loanStart, frequency }, today)! })}</AppText>
                         ) : null}
                       </>
                     ) : null}
                     {schedule === 'cycle' ? (
                       <>
-                        <FieldRow label={t('loans.cycleNo')}>
+                        <FieldRow label={cycleLabel}>
                           <TextInput
-                            accessibilityLabel={t('loans.cycleNo')}
+                            accessibilityLabel={cycleLabel}
                             value={cycleText}
                             onChangeText={(text) => setCycleText(sanitizeNumber(text, 0))}
                             keyboardType="number-pad"
@@ -562,7 +610,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                             style={field}
                           />
                         </FieldRow>
-                        <AppText variant="small" tone="muted">{t('loans.cycleHint')}</AppText>
+                        <AppText variant="small" tone="muted">{t(monthly ? 'loans.cycleHint' : 'addflow.cycleHint')}</AppText>
                       </>
                     ) : null}
                   </View>
@@ -570,7 +618,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
               </>
             ) : (
               <Section title={t('loans.sec.schedule')}>
-                {monthlyDays}
+                {scheduleFields}
                 {datesBlock}
               </Section>
             )}

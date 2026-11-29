@@ -66,7 +66,7 @@ function loanLine(p: LoanProgress): string {
 
 const DUE_SOON_DAYS = 7;
 
-function statusLabel(s: BillStatus, paidDate: string | null): string {
+function statusLabel(s: BillStatus, paidDate: string | null, frequency: Commitment['frequency']): string {
   switch (s.state) {
     case 'due':
       return t('commitments.dueToday');
@@ -77,6 +77,7 @@ function statusLabel(s: BillStatus, paidDate: string | null): string {
     case 'ended':
       return t('commitments.ended');
     case 'paid':
+      if (frequency && frequency !== 'monthly') return t('addflow.paidOccurrence', { date: dayMonth(paidDate ?? s.dueDate) });
       return t('commitments.paidMonth', { month: shortMonthName(Number((paidDate ?? s.dueDate).slice(5, 7))) });
     case 'upcoming':
       if (s.days > DUE_SOON_DAYS) return t('commitments.dueOn', { date: dayMonth(s.dueDate) });
@@ -141,6 +142,7 @@ export default function Commitments() {
     [data, rows, expenses],
   );
   const owed = useMemo(() => totalOwed(data, expenses), [data, expenses]);
+  const usesMonthlyAverage = data.some((item) => item.active && item.frequency && item.frequency !== 'monthly');
   const anyVariable = data.some((item) => item.active && item.variable);
 
   const openSheet = (editing: Commitment | null) =>
@@ -158,13 +160,13 @@ export default function Commitments() {
   const closeActions = () => setActionId(null);
 
   const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
-    const label = loan?.paidOff ? t('loans.paidOff') : statusLabel(status, paidDate);
+    const label = loan?.paidOff ? t('loans.paidOff') : statusLabel(status, paidDate, item.frequency);
     const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
     const overdue = status.state === 'overdue';
     const dueToday = status.state === 'due';
     const dueSoon = status.state === 'upcoming' && status.days <= DUE_SOON_DAYS;
     const paid = status.state === 'paid' || loan?.paidOff;
-    const billDate = payableDate === null ? null : billDateForDueDate(item, payableDate);
+    const billDate = payableDate === null || item.frequency === 'daily' ? null : billDateForDueDate(item, payableDate);
     const badgeColor = overdue ? c.negative : c.warning;
     const urgent = overdue || dueToday || dueSoon;
     const dateDetail = overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
@@ -249,14 +251,14 @@ export default function Commitments() {
       </View>
       <HeroCard hero="mint" style={{ gap: 6 }}>
         <AppText variant="eyebrow" color={c.heroSoft}>
-          {t('commitments.total')}
+          {t(usesMonthlyAverage ? 'addflow.monthlyAverage' : 'commitments.total')}
         </AppText>
         <AppText testID="commitments-total" variant="kpi" color={c.heroInk} style={{ fontSize: 40, lineHeight: 48 }}>
           {formatRM(total)}
         </AppText>
-        {anyVariable ? (
+        {anyVariable || usesMonthlyAverage ? (
           <AppText variant="small" color={c.heroSoft}>
-            {t('commitments.totalHint')}
+            {t(usesMonthlyAverage ? 'addflow.monthlyAverageHint' : 'commitments.totalHint')}
           </AppText>
         ) : null}
         {owed > 0 ? (

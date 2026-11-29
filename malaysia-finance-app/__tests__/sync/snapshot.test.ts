@@ -23,6 +23,27 @@ test('a snapshot restores the bill day separately from the due day', async () =>
   expect((await listCommitments(restored))[0]).toMatchObject({ dayOfMonth: 5, billDayOfMonth: 28 });
 });
 
+test('a yearly schedule and its bill lead time survive backup and sync', async () => {
+  const db = await freshDb();
+  await addCommitment(db, {
+    name: 'Annual renewal', amount: 6000, dayOfMonth: 29, dueMonth: 2,
+    frequency: 'yearly', billLeadDays: 10, kind: 'subscription', active: true,
+  });
+  const restored = await freshDb();
+  await applySnapshot(restored, await exportSnapshot(db));
+  expect((await listCommitments(restored))[0]).toMatchObject({
+    frequency: 'yearly', dueMonth: 2, dayOfMonth: 29, billLeadDays: 10,
+  });
+});
+
+test('existing bills keep the same due day and default to monthly after upgrade', async () => {
+  const db = await createTestDb();
+  await migrate(db, MIGRATIONS.slice(0, -1));
+  await db.run("INSERT INTO commitments (name, amount, day_of_month, kind) VALUES ('Old bill', 6000, 19, 'bill')");
+  await migrate(db);
+  expect((await listCommitments(db))[0]).toMatchObject({ frequency: 'monthly', dayOfMonth: 19 });
+});
+
 describe('receipt reference import boundary', () => {
   it.each(['javascript:window.audit=1//.docx', 'https://example.test/a.jpg', 'receipts/%2e%2e%2fx.pdf', 'receipts/a\\b.jpg'])(
     'rejects unsafe receipts before applying any database changes: %s', async (uri) => {
