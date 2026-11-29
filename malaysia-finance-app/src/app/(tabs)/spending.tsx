@@ -115,7 +115,7 @@ const Row = memo(function Row({
   const tagged = expense.reliefId !== null;
   const needsReceipt = tagged && RELIEFS.find((r) => r.id === expense.reliefId)?.requiresReceipt === true && !expense.receiptUri;
   const pill = (colors: { bg: string; ink: string }, text: string) => (
-    <View style={{ backgroundColor: colors.bg, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 2 }}>
+    <View style={{ backgroundColor: colors.bg, borderRadius: radius.xs, paddingHorizontal: 7, paddingVertical: 1 }}>
       <AppText variant="small" color={colors.ink}>
         {text}
       </AppText>
@@ -130,16 +130,16 @@ const Row = memo(function Row({
           // The rounded corners come from SwipeRow, so the hidden Delete action never shows at the edges.
           backgroundColor: c.surface,
           paddingHorizontal: 14,
-          paddingVertical: 12,
-          minHeight: 68,
+          paddingVertical: 8,
+          minHeight: 58,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
+          gap: 10,
         }}
       >
-        {brand ? <BrandBadge {...brand} size={42} testID={`brand-${brand.id}`} /> : <IconBadge icon={look.icon} color={look.color} size={42} />}
-        <View style={{ flex: 1, gap: 6 }}>
+        {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon={look.icon} color={look.color} size={34} />}
+        <View style={{ flex: 1, gap: 3 }}>
           <AppText testID="spending-note" variant="bodyStrong" numberOfLines={1}>
             {expense.note || name}
           </AppText>
