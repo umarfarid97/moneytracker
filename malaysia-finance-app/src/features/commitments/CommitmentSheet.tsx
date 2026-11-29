@@ -566,19 +566,23 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
             {isLoan ? (
               <>
                 <Section title={t('loans.sec.amounts')}>
-                  <AmountInput plain sideBySide label={t('loans.balance')} value={balanceText} onChange={(text) => setBalanceText(text)} />
-                  <AmountInput plain sideBySide label={t('loans.original')} value={originalText} onChange={(text) => setOriginalText(text)} />
-                  <FieldRow label={t('loans.rate')}>
-                    <TextInput
-                      accessibilityLabel={t('loans.rate')}
-                      value={rateText}
-                      onChangeText={(text) => setRateText(sanitizeNumber(text, 2))}
-                      keyboardType="decimal-pad"
-                      placeholder="0"
-                      placeholderTextColor={c.muted}
-                      style={field}
-                    />
-                  </FieldRow>
+                  <View>
+                    <AmountInput plain sideBySide grouped label={t('loans.balance')} value={balanceText} onChange={(text) => setBalanceText(text)} />
+                    {divider}
+                    <AmountInput plain sideBySide grouped label={t('loans.original')} value={originalText} onChange={(text) => setOriginalText(text)} />
+                    {divider}
+                    <FieldRow grouped label={t('loans.rate')}>
+                      <TextInput
+                        accessibilityLabel={t('loans.rate')}
+                        value={rateText}
+                        onChangeText={(text) => setRateText(sanitizeNumber(text, 2))}
+                        keyboardType="decimal-pad"
+                        placeholder="0"
+                        placeholderTextColor={c.muted}
+                        style={field}
+                      />
+                    </FieldRow>
+                  </View>
                 </Section>
                 <Section title={t('loans.sec.schedule')}>
                   {scheduleFields}

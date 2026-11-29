@@ -129,8 +129,8 @@ describe('loans', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('PTPTN');
     await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '200');
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '28');
-    await fireEvent.changeText(screen.getByLabelText('Still owed (optional)'), '10000');
-    await fireEvent.changeText(screen.getByLabelText('Amount borrowed (optional)'), '20000');
+    await fireEvent.changeText(screen.getByLabelText('Still owed'), '10000');
+    await fireEvent.changeText(screen.getByLabelText('Amount borrowed'), '20000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByTestId('loan-line')).toBeTruthy());
   }
@@ -241,7 +241,7 @@ describe('loans', () => {
     await fireEvent.press(screen.getByText('Home loan'));
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     // The field shows what is owed now, after the payment.
-    expect(screen.getByLabelText('Still owed (optional)').props.value).toBe('199000.00');
+    expect(screen.getByLabelText('Still owed').props.value).toBe('199000.00');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Home loan CIMB');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Home loan CIMB')).toBeTruthy());
@@ -249,7 +249,7 @@ describe('loans', () => {
 
     await fireEvent.press(screen.getByText('Home loan CIMB'));
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
-    await fireEvent.changeText(screen.getByLabelText('Still owed (optional)'), '1950000');
+    await fireEvent.changeText(screen.getByLabelText('Still owed'), '1950000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 1,950,000.00 left/));
     expect((await rows(db))[0]).toMatchObject({ loan_balance: 195000000, loan_balance_date: '2026-10-24' });

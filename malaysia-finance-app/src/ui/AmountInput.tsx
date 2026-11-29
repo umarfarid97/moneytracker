@@ -29,15 +29,16 @@ type Props = {
   /** A flat form field like the other inputs in a form: 50 high, thin border, no shadow, a label in the form's style. */
   plain?: boolean;
   sideBySide?: boolean;
+  grouped?: boolean;
 };
 
-export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, highlighted = false, placeholder, required = false, plain = false, sideBySide = false }: Props) {
+export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, highlighted = false, placeholder, required = false, plain = false, sideBySide = false, grouped = false }: Props) {
   const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const invalid = value.trim() !== '' && parseRM(value) === null;
   return (
     <View style={{ gap: compact ? 4 : 8 }}>
-      <View style={sideBySide ? formRow(invalid ? c.negative : focused ? c.accent : c.control) : { gap: compact ? 4 : 8 }}>
+      <View style={sideBySide ? [formRow(invalid ? c.negative : focused ? c.accent : c.control), grouped ? { borderColor: invalid ? c.negative : focused ? c.accent : 'transparent', paddingHorizontal: 0 } : null] : { gap: compact ? 4 : 8 }}>
         {plain ? (
           <AppText variant="smallStrong" style={sideBySide ? { flex: 2 } : undefined}>
             {label}
