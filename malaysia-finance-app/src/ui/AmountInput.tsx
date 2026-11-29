@@ -38,7 +38,7 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
   const invalid = value.trim() !== '' && parseRM(value) === null;
   return (
     <View style={{ gap: compact ? 4 : 8 }}>
-      <View style={sideBySide ? [formRow(invalid ? c.negative : focused ? c.accent : c.control), grouped ? { borderColor: invalid ? c.negative : focused ? c.accent : 'transparent', paddingHorizontal: 0 } : null] : { gap: compact ? 4 : 8 }}>
+      <View style={sideBySide ? [formRow(invalid ? c.negative : focused ? c.accent : c.control), grouped ? { borderColor: invalid ? c.negative : 'transparent', paddingHorizontal: 0 } : null] : { gap: compact ? 4 : 8 }}>
         {plain ? (
           <AppText variant="smallStrong" style={sideBySide ? { flex: 2 } : undefined}>
             {label}
