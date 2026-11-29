@@ -34,7 +34,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
-import { elevation, radius } from '@/ui/theme';
+import { elevation, marineGradient, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { Toggle } from '@/ui/Toggle';
 
@@ -250,20 +250,20 @@ export default function Commitments() {
           <Ionicons name="add" size={22} color={c.accentInk} />
         </PressableScale>
       </View>
-      <HeroCard hero="mint" style={{ gap: 6 }}>
-        <AppText variant="eyebrow" color={c.heroSoft}>
+      <HeroCard gradient={marineGradient} style={{ gap: 6 }}>
+        <AppText variant="eyebrow" color="#D5E6F3">
           {t(usesMonthlyAverage ? 'addflow.monthlyAverage' : 'commitments.total')}
         </AppText>
-        <AppText testID="commitments-total" variant="kpi" color={c.heroInk} style={{ fontSize: 40, lineHeight: 48 }}>
+        <AppText testID="commitments-total" variant="kpi" color="#FFFFFF" style={{ fontSize: 40, lineHeight: 48 }}>
           {formatRM(total)}
         </AppText>
         {anyVariable || usesMonthlyAverage ? (
-          <AppText variant="small" color={c.heroSoft}>
+          <AppText variant="small" color="#D5E6F3">
             {t(usesMonthlyAverage ? 'addflow.monthlyAverageHint' : 'commitments.totalHint')}
           </AppText>
         ) : null}
         {owed > 0 ? (
-          <AppText testID="loans-owed" variant="smallStrong" color={c.heroSoft}>
+          <AppText testID="loans-owed" variant="smallStrong" color="#D5E6F3">
             {`${t('loans.totalOwed')} ${formatRM(owed)}`}
           </AppText>
         ) : null}
