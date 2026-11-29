@@ -16,9 +16,10 @@ type Props = {
   expenses: Expense[];
   today: string;
   paidOff: boolean;
+  onDeletePayment: (payment: Expense) => void;
 };
 
-export function BillPaymentHistory({ bill, expenses, today, paidOff }: Props) {
+export function BillPaymentHistory({ bill, expenses, today, paidOff, onDeletePayment }: Props) {
   const { c } = useTheme();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const cycles = new Map<string, Expense | null>();
@@ -57,6 +58,7 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff }: Props) {
             <AppText variant="smallStrong" tone={payment ? 'positive' : due < today ? 'negative' : 'warning'}>
               {t(payment ? 'bill.historyPaid' : due < today ? 'bill.historyMissed' : 'commitments.dueToday')}
             </AppText>
+            {payment ? <Button compact variant="secondary" title={t('bill.deletePayment')} onPress={() => onDeletePayment(payment)} /> : null}
           </View>
         </View>
       ))}

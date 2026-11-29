@@ -69,6 +69,28 @@ test('the bill popup shows paid and missed cycles by due date', async () => {
   expect(screen.getByText('Due 5 Oct 2026')).toBeTruthy();
   expect(screen.getAllByText('Missed')).toHaveLength(2);
   expect(screen.queryByText('Due 5 Nov 2026')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete payment' }));
+  await waitFor(() => expect(screen.queryByText('Paid on 6 Sep 2026')).toBeNull());
+  expect(await db.all('SELECT id FROM expenses')).toEqual([]);
+  expect(await db.get("SELECT name FROM commitments WHERE name = 'Internet'")).toBeTruthy();
+});
+
+test.each([
+  ['Delete item, keep payments', 1],
+  ['Delete item and payments', 0],
+] as const)('deleting a recurring item offers %s', async (action, remainingPayments) => {
+  const db = await freshDb();
+  await bill(db, { name: 'Internet', amount: 6000, day: 5, start: '2026-08-01' });
+  await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (5800, 3, '2026-09-06', 'Internet', 1, '2026-09-05')");
+  await renderWithData(db, <Commitments />);
+  await fireEvent.press(await screen.findByText('Internet'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+  expect(screen.getByText(/has 1 recorded payment/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: action }));
+  await waitFor(() => expect(screen.queryByText('Internet')).toBeNull());
+  expect(await db.all('SELECT id FROM commitments')).toEqual([]);
+  expect(await db.all('SELECT id FROM expenses')).toHaveLength(remainingPayments);
 });
 
 describe('Bills: mark paid', () => {

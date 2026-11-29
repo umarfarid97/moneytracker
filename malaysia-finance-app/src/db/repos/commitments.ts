@@ -44,6 +44,13 @@ export async function updateCommitment(db: Db, c: Commitment): Promise<void> {
   );
 }
 
-export async function deleteCommitment(db: Db, id: number): Promise<void> {
+export async function deleteCommitment(db: Db, id: number, withPayments = false): Promise<void> {
+  if (withPayments) {
+    await db.transaction(async () => {
+      await db.run('DELETE FROM expenses WHERE commitment_id = ?', [id]);
+      await db.run('DELETE FROM commitments WHERE id = ?', [id]);
+    });
+    return;
+  }
   await db.run('DELETE FROM commitments WHERE id = ?', [id]);
 }

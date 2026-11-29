@@ -16,6 +16,7 @@ import { BillPaymentHistory } from '@/features/commitments/BillPaymentHistory';
 import { CommitmentSheet } from '@/features/commitments/CommitmentSheet';
 import { MarkPaidSheet } from '@/features/commitments/MarkPaidSheet';
 import { useData } from '@/hooks/DataProvider';
+import { deleteCommitment } from '@/db/repos/commitments';
 import { useCommitments } from '@/hooks/useCommitments';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useShowPending } from '@/hooks/useShowPending';
@@ -92,12 +93,16 @@ type PaySheet = { open: boolean; bill: Commitment | null; dueDate: string; nonce
 export default function Commitments() {
   const { c, scheme } = useTheme();
   const today = useToday();
-  const { payBill, profile } = useData();
+  const { db, reload, payBill, profile } = useData();
   const { data, add, update, remove } = useCommitments();
   const { data: expenses, remove: removeExpense } = useExpenses();
   const [showPending, setShowPending] = useShowPending();
   const [justPaid, setJustPaid] = useState<{ id: number; name: string } | null>(null);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [deleteOptions, setDeleteOptions] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
   const [sheet, setSheet] = useState<SheetState>({ open: false, editing: null, nonce: 0 });
   const [filter, setFilter] = useState<CommitmentKind | 'all'>('all');
   const [pay, setPay] = useState<PaySheet>({ open: false, bill: null, dueDate: today, nonce: 0 });
@@ -149,6 +154,34 @@ export default function Commitments() {
   const openSheet = (editing: Commitment | null) =>
     setSheet((s) => ({ open: true, editing, nonce: s.nonce + 1 }));
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }));
+  const linkedPaymentCount = sheet.editing ? expenses.filter((expense) => expense.commitmentId === sheet.editing?.id).length : 0;
+
+  async function deleteWithOptions(withPayments: boolean) {
+    const bill = sheet.editing;
+    if (!bill || deleting) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      if (withPayments) {
+        const confirmed = await confirmDelete(
+          t('bill.deleteWithPayments'), t('bill.deleteWithPaymentsWarning', { count: linkedPaymentCount }),
+          t('bill.deleteWithPayments'), t('common.cancel'),
+        );
+        if (!confirmed) return;
+        await deleteCommitment(db, bill.id, true);
+        await reload();
+        setJustPaid((payment) => payment && expenses.some((expense) => expense.id === payment.id && expense.commitmentId === bill.id) ? null : payment);
+      } else {
+        await remove(bill.id);
+      }
+      setDeleteOptions(false);
+      closeSheet();
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
+    }
+  }
   const openPay = (bill: Commitment, dueDate: string) =>
     setPay((p) => ({ open: true, bill, dueDate, nonce: p.nonce + 1 }));
   const closePay = () => setPay((p) => ({ ...p, open: false }));
@@ -158,7 +191,10 @@ export default function Commitments() {
     ? billDateForDueDate(selected.item, selected.payableDate)
     : null;
   const awaitingBill = selectedBillDate !== null && selectedBillDate > today;
-  const closeActions = () => setActionId(null);
+  const closeActions = () => {
+    setActionId(null);
+    setHistoryError(false);
+  };
 
   const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
     const label = loan?.paidOff ? t('loans.paidOff') : statusLabel(status, paidDate, item.frequency);
@@ -338,7 +374,22 @@ export default function Commitments() {
                 openSheet(selected.item);
               }}
             />
-            <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false} />
+            <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false}
+              onDeletePayment={async (payment) => {
+                setHistoryError(false);
+                const confirmed = await confirmDelete(t('bill.deletePayment'), t('bill.deletePaymentWarning', {
+                  amount: formatRM(payment.amount), date: dayMonth(payment.date),
+                }), t('common.delete'), t('common.cancel'));
+                if (!confirmed) return;
+                try {
+                  await removeExpense(payment.id);
+                  setJustPaid((last) => last?.id === payment.id ? null : last);
+                } catch {
+                  setHistoryError(true);
+                }
+              }}
+            />
+            {historyError ? <AppText variant="small" tone="negative">{t('bill.deleteFailed')}</AppText> : null}
           </View>
         </Sheet>
       ) : null}
@@ -354,6 +405,11 @@ export default function Commitments() {
         }}
         onDelete={sheet.editing ? async () => {
           const bill = sheet.editing!;
+          if (linkedPaymentCount > 0) {
+            setDeleteError(false);
+            setDeleteOptions(true);
+            return false;
+          }
           const ok = await confirmDelete(
             t('confirm.deleteBill'), t('confirm.deleteBillBody', { name: bill.name }), t('common.delete'), t('common.cancel'),
           );
@@ -361,6 +417,15 @@ export default function Commitments() {
           return ok;
         } : undefined}
       />
+      <Sheet visible={deleteOptions} title={t('bill.deleteRecurring')} onClose={() => { if (!deleting) setDeleteOptions(false); }}>
+        <View style={{ gap: 12 }}>
+          <AppText variant="body">{t('bill.deleteOptions', { name: sheet.editing?.name ?? '', count: linkedPaymentCount })}</AppText>
+          <Button title={t('bill.deleteKeepPayments')} disabled={deleting} onPress={() => deleteWithOptions(false)} />
+          <Button title={t('bill.deleteWithPayments')} variant="secondary" disabled={deleting} onPress={() => deleteWithOptions(true)} />
+          <Button title={t('common.cancel')} variant="secondary" disabled={deleting} onPress={() => setDeleteOptions(false)} />
+          {deleteError ? <AppText variant="small" tone="negative">{t('bill.deleteFailed')}</AppText> : null}
+        </View>
+      </Sheet>
       <MarkPaidSheet
         key={`pay-${pay.nonce}`}
         visible={pay.open}
