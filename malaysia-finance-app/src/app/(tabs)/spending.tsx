@@ -276,7 +276,98 @@ export default function Spending() {
 
   return (
     <Screen scroll={false} fab>
+      <View style={{ gap: 12, paddingHorizontal: space.pad, paddingBottom: 8 }}>
+        <LinearGradient
+          testID="month-tile"
+          colors={marineGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ borderRadius: cardRadius(), paddingHorizontal: 14, paddingVertical: 8 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('spending.prevMonth')}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              onPress={() => setMonth((m) => shiftMonth(m, -1))}
+            >
+              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            </Pressable>
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', columnGap: 12, rowGap: 2 }}>
+              <AppText variant="section" color="#FFFFFF">{monthLabel(namedMonth(month, startDay))}</AppText>
+              <AppText testID="month-range" variant="smallStrong" color="#D5E6F3">
+                {rangeLabel(month, startDay)}
+              </AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('spending.nextMonth')}
+              accessibilityState={{ disabled: month >= thisMonth }}
+              disabled={month >= thisMonth}
+              onPress={() => setMonth((m) => shiftMonth(m, 1))}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= thisMonth ? 0.3 : 1 }}
+            >
+              <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        </LinearGradient>
+
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View
+            style={[
+              { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, height: controlHeight, borderRadius: radius.control, backgroundColor: c.surface, paddingLeft: 14 },
+              elevation(scheme),
+            ]}
+          >
+          <Ionicons name="search" size={18} color={c.muted} />
+          <TextInput
+            accessibilityLabel={t('spending.search')}
+            value={filters.text}
+            onChangeText={(text) => set({ text })}
+            placeholder={t('spending.search')}
+            placeholderTextColor={c.muted}
+            autoCapitalize="none"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: controlHeight,
+              paddingRight: 14,
+              color: c.text,
+              fontFamily: fontFamily.medium,
+              fontSize: 16,
+              ...NO_WEB_OUTLINE,
+            }}
+          />
+          </View>
+          <View style={{ flexShrink: 0 }}>
+            <Button
+              title={filterCount > 0 ? t('spending.filtersCount', { count: filterCount }) : t('spending.filters')}
+              variant="secondary"
+              onPress={() => setFiltersOpen(true)}
+            />
+          </View>
+        </View>
+        {filterCategory ? (
+          <View style={{ flexDirection: 'row' }}>
+            <Chip
+              compact
+              selected
+              icon="close-circle"
+              color={categoryLook(filterCategory.name, filterCategory.icon).color}
+              label={filterCategory.name}
+              accessibilityLabel={t('spending.allCategories', { name: filterCategory.name })}
+              onPress={() => set({ categoryId: null })}
+            />
+          </View>
+        ) : null}
+        {narrowed && inMonth.length > 0 ? (
+          <AppText variant="small" tone="muted">
+            {t('spending.showing', { count: visible.length, total: inMonth.length })}
+          </AppText>
+        ) : null}
+      </View>
       <FlatList
+        style={{ flex: 1 }}
         data={items}
         keyExtractor={(item) => item.key}
         // Long months stay smooth: draw a screenful first, then render ahead in small batches so fast
@@ -289,98 +380,6 @@ export default function Spending() {
         contentContainerStyle={{ gap: 8, paddingHorizontal: space.pad, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <View style={{ gap: 12, marginBottom: 8 }}>
-            <LinearGradient
-              testID="month-tile"
-              colors={marineGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ borderRadius: cardRadius(), paddingHorizontal: 14, paddingVertical: 8 }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('spending.prevMonth')}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-                  onPress={() => setMonth((m) => shiftMonth(m, -1))}
-                >
-                  <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-                </Pressable>
-                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', columnGap: 12, rowGap: 2 }}>
-                  <AppText variant="section" color="#FFFFFF">{monthLabel(namedMonth(month, startDay))}</AppText>
-                  <AppText testID="month-range" variant="smallStrong" color="#D5E6F3">
-                    {rangeLabel(month, startDay)}
-                  </AppText>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('spending.nextMonth')}
-                  accessibilityState={{ disabled: month >= thisMonth }}
-                  disabled={month >= thisMonth}
-                  onPress={() => setMonth((m) => shiftMonth(m, 1))}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= thisMonth ? 0.3 : 1 }}
-                >
-                  <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            </LinearGradient>
-
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <View
-                style={[
-                  { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, height: controlHeight, borderRadius: radius.control, backgroundColor: c.surface, paddingLeft: 14 },
-                  elevation(scheme),
-                ]}
-              >
-              <Ionicons name="search" size={18} color={c.muted} />
-              <TextInput
-                accessibilityLabel={t('spending.search')}
-                value={filters.text}
-                onChangeText={(text) => set({ text })}
-                placeholder={t('spending.search')}
-                placeholderTextColor={c.muted}
-                autoCapitalize="none"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  height: controlHeight,
-                  paddingRight: 14,
-                  color: c.text,
-                  fontFamily: fontFamily.medium,
-                  fontSize: 16,
-                  ...NO_WEB_OUTLINE,
-                }}
-              />
-              </View>
-              <View style={{ flexShrink: 0 }}>
-                <Button
-                  title={filterCount > 0 ? t('spending.filtersCount', { count: filterCount }) : t('spending.filters')}
-                  variant="secondary"
-                  onPress={() => setFiltersOpen(true)}
-                />
-              </View>
-            </View>
-            {filterCategory ? (
-              <View style={{ flexDirection: 'row' }}>
-                <Chip
-                  compact
-                  selected
-                  icon="close-circle"
-                  color={categoryLook(filterCategory.name, filterCategory.icon).color}
-                  label={filterCategory.name}
-                  accessibilityLabel={t('spending.allCategories', { name: filterCategory.name })}
-                  onPress={() => set({ categoryId: null })}
-                />
-              </View>
-            ) : null}
-            {narrowed && inMonth.length > 0 ? (
-              <AppText variant="small" tone="muted">
-                {t('spending.showing', { count: visible.length, total: inMonth.length })}
-              </AppText>
-            ) : null}
-          </View>
-        }
         ListEmptyComponent={
           <EmptyState
             icon={narrowed && inMonth.length > 0 ? 'search' : 'receipt-outline'}
