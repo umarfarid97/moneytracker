@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 import { LATEST_TAX_YEAR } from '@/data/tax';
 import { dayLabel, dayMonth, monthKey, shortDate, monthLabel, shiftMonth } from '@/domain/dates';
@@ -17,6 +17,7 @@ import {
 import { groupByDay } from '@/domain/summary';
 import type { Category, Commitment, Expense, PaymentMethod } from '@/domain/types';
 import { MarkPaidSheet } from '@/features/commitments/MarkPaidSheet';
+import { consumeCategoryShortcut } from '@/features/spending/categoryShortcut';
 import { useCategories } from '@/hooks/useCategories';
 import { useData } from '@/hooks/DataProvider';
 import { useCommitments } from '@/hooks/useCommitments';
@@ -175,15 +176,12 @@ export default function Spending() {
   const [month, setMonth] = useState(thisMonth);
   const [filters, setFilters] = useState<SpendingFilters>(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // A Home tile opens this tab on that category's spending for this month.
-  // `at` changes on every tap, so tapping the same tile again re-applies it.
-  const params = useLocalSearchParams<{ categoryId?: string; at?: string }>();
-  useEffect(() => {
-    const id = Number(params.categoryId);
-    if (!params.categoryId || !Number.isFinite(id)) return;
-    setFilters({ ...EMPTY_FILTERS, categoryId: id });
+  useFocusEffect(useCallback(() => {
+    const categoryId = consumeCategoryShortcut();
+    if (categoryId === null) return;
+    setFilters({ ...EMPTY_FILTERS, categoryId });
     setMonth(thisMonth);
-  }, [params.categoryId, params.at]);
+  }, [thisMonth]));
   const { data: expenses, remove } = useExpenses();
   const { payBill } = useData();
   const { data: commitments } = useCommitments();

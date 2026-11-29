@@ -1,3 +1,4 @@
+import { openCategorySpending } from '@/features/spending/categoryShortcut';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import Spending from '@/app/(tabs)/spending';
 import { freshDb, renderWithData } from './helpers';
@@ -97,8 +98,14 @@ describe('Spending: opened from a Home tile', () => {
   const { useLocalSearchParams } = jest.requireMock('expo-router');
   afterEach(() => useLocalSearchParams.mockImplementation(() => ({})));
 
+  test('ignores a category left in the URL from an older build', async () => {
+    useLocalSearchParams.mockReturnValue({ categoryId: '6', at: '1' });
+    await seeded();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+  });
+
   test('shows only that category this month, and the chip clears it', async () => {
-    useLocalSearchParams.mockImplementation(() => ({ categoryId: '6', at: '1' }));
+    openCategorySpending(6);
     const db = await freshDb();
     await row(db, { amount: 1250, note: 'Nasi lemak' });
     await row(db, { amount: 8500, cat: 6, note: 'Klinik Dr Ali' });

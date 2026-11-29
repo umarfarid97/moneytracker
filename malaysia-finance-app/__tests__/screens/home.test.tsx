@@ -1,3 +1,4 @@
+import { consumeCategoryShortcut } from '@/features/spending/categoryShortcut';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import Home from '@/app/(tabs)/index';
 import { addExpenseRow, CAT, freshDb, renderWithData, setBudgetRow } from './helpers';
@@ -59,10 +60,8 @@ describe('Home', () => {
     const makan = await screen.findByRole('button', { name: 'Makan, RM 12.50 spent, No budget' });
     expect(screen.getAllByText('No budget').length).toBeGreaterThan(1);
     await fireEvent.press(makan);
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/spending',
-      params: expect.objectContaining({ categoryId: String(CAT.Makan) }),
-    });
+    expect(router.push).toHaveBeenCalledWith('/spending');
+    expect(consumeCategoryShortcut()).toBe(CAT.Makan);
   });
 
   test('tapping a budget tile opens that category\'s spending', async () => {
@@ -71,10 +70,8 @@ describe('Home', () => {
     await renderWithData(db, <Home />);
     await waitFor(() => expect(screen.getByText('RM 600.00 left')).toBeTruthy());
     await fireEvent.press(screen.getByText('RM 600.00 left'));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/spending',
-      params: expect.objectContaining({ categoryId: String(CAT.Makan) }),
-    });
+    expect(router.push).toHaveBeenCalledWith('/spending');
+    expect(consumeCategoryShortcut()).toBe(CAT.Makan);
     expect(router.push).not.toHaveBeenCalledWith('/budget');
   });
 

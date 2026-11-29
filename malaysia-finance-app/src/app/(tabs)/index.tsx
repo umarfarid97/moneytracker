@@ -17,6 +17,7 @@ import { useData } from '@/hooks/DataProvider';
 import { useEstimatedPcb } from '@/hooks/useEstimatedPcb';
 import { BillsLeftSheet } from '@/features/home/BillsLeftSheet';
 import { OPTIONAL_WIDGETS } from '@/features/home/widgets';
+import { openCategorySpending } from '@/features/spending/categoryShortcut';
 import { useProfile } from '@/hooks/useProfile';
 import { useToday } from '@/hooks/useToday';
 import { t } from '@/i18n/t';
@@ -181,9 +182,7 @@ export default function Home() {
                         ? t('home.left', { amount: formatRM(tile.left) })
                         : t('home.over', { amount: formatRM(-tile.left) })
                   }
-                  onPress={() =>
-                    router.push({ pathname: '/spending', params: { categoryId: String(tile.categoryId), at: String(Date.now()) } })
-                  }
+                  onPress={() => openCategorySpending(tile.categoryId)}
                 />
             ))}
           </TileGrid>

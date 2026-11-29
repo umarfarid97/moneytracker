@@ -39,6 +39,7 @@ jest.mock('@expo/vector-icons', () => {
 });
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
+  useFocusEffect: (callback) => require('react').useEffect(callback, [callback]),
   useLocalSearchParams: jest.fn(() => ({})),
 }));
 // The native date picker renders as a plain View whose onValueChange tests can call.
