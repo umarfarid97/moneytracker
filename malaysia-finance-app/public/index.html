@@ -30,16 +30,16 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: #1d5fd6;
+        background: linear-gradient(135deg, #173F60, #081C33);
         color: #fff;
-        font: 600 44px/1 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
-        letter-spacing: -0.5px;
+        font: 700 clamp(60px, 14vw, 84px)/1 'Outfit Splash', -apple-system, system-ui, sans-serif;
+        letter-spacing: -0.035em;
       }
       #duit-loading i {
         display: block;
-        width: 28px;
-        height: 28px;
-        margin-top: 28px;
+        width: 24px;
+        height: 24px;
+        margin-top: 22px;
         border: 3px solid rgba(255, 255, 255, 0.35);
         border-top-color: #fff;
         border-radius: 50%;
@@ -50,11 +50,14 @@
           transform: rotate(360deg);
         }
       }
+      @media (prefers-reduced-motion: reduce) {
+        #duit-loading i { animation: none; }
+      }
     </style>
   </head>
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="duit-loading">Duit<i></i></div>
+    <div id="duit-loading" role="status" aria-label="Loading Duit">Duit<i aria-hidden="true"></i></div>
     <div id="root"></div>
   </body>
 </html>
