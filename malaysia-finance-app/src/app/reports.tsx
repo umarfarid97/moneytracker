@@ -29,7 +29,8 @@ export default function Reports() {
   const { data: profile } = useProfile();
   const startDay = profile.budgetStartDay;
   const current = periodKey(today, startDay);
-  const [key, setKey] = useState(current);
+  const [periodOffset, setPeriodOffset] = useState(0);
+  const key = shiftMonth(current, periodOffset);
   const { data: expenses } = useExpenses();
   const { data: categories } = useCategories();
   const { data: budgets } = useBudgets(key);
@@ -59,13 +60,13 @@ export default function Reports() {
       <AppText variant="title">{t('reports.title')}</AppText>
       <HeroCard style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('reports.prev')} hitSlop={12} onPress={() => setKey(shiftMonth(key, -1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('reports.prev')} hitSlop={12} onPress={() => setPeriodOffset((offset) => offset - 1)}>
             <Ionicons name="chevron-back" size={22} color={c.heroGradient ? c.heroInk : c.accent} />
           </Pressable>
           <AppText variant="eyebrow" color={c.heroSoft}>{periodLabel(key, startDay)}</AppText>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('reports.next')} hitSlop={12}
-            disabled={key >= current} onPress={() => setKey(shiftMonth(key, 1))}
+            disabled={key >= current} onPress={() => setPeriodOffset((offset) => Math.min(0, offset + 1))}
             style={{ opacity: key >= current ? 0.3 : 1 }}
           >
             <Ionicons name="chevron-forward" size={22} color={c.heroGradient ? c.heroInk : c.accent} />

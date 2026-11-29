@@ -52,9 +52,8 @@ export const loansBillers = {
   'loans.totalOwed': 'Still owed on loans',
 
   'budget.period': 'Budget period',
-  'budget.startDay': 'Salary day',
-  'budget.startDayHint': 'Same as your salary day in Profile.',
-  'profile.salaryDay': 'Salary day',
+  'budget.startDay': 'Budget cycle period',
+  'budget.startDayHint': 'Choose when each budget cycle starts. Reports use the same cycle.',
   'budget.startDay.dayN': 'Day {n}',
   'budget.startDay.last': 'Last day',
   'budget.daysLeft': '{count} days left',

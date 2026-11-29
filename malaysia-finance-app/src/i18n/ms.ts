@@ -611,9 +611,8 @@ export const ms: Record<StringKey, string> = {
   'loans.totalOwed': 'Masih terhutang untuk pinjaman',
 
   'budget.period': 'Tempoh bajet',
-  'budget.startDay': 'Hari gaji',
-  'budget.startDayHint': 'Sama dengan hari gaji dalam Profil.',
-  'profile.salaryDay': 'Hari gaji',
+  'budget.startDay': 'Kitaran bajet',
+  'budget.startDayHint': 'Pilih bila setiap kitaran bajet bermula. Laporan menggunakan kitaran yang sama.',
   'budget.startDay.dayN': 'Hari {n}',
   'budget.startDay.last': 'Hari terakhir',
   'budget.daysLeft': '{count} hari lagi',

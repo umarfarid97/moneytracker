@@ -15,7 +15,7 @@ import { BackButton } from '@/ui/BackButton';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Chip } from '@/ui/Chip';
-import { PaydayPicker } from '@/ui/PaydayPicker';
+import { BudgetCyclePicker } from '@/ui/PaydayPicker';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { useTheme } from '@/ui/useTheme';
@@ -99,7 +99,7 @@ export default function Budget() {
           <AppText variant="bodyStrong">{t('budget.startDay')}</AppText>
           <AppText variant="small" tone="muted">{t('budget.startDayHint')}</AppText>
         </View>
-        <PaydayPicker value={startDay} onChange={changeStartDay} />
+        <BudgetCyclePicker value={startDay} onChange={changeStartDay} />
       </Card>
       <Card style={{ gap: 4 }}>
         <AppText variant="small" tone="muted">

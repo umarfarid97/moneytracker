@@ -14,7 +14,6 @@ import { BackButton } from '@/ui/BackButton';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Ionicons } from '@expo/vector-icons';
-import { PaydayPicker } from '@/ui/PaydayPicker';
 import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { controlHeight, fontFamily, radius } from '@/ui/theme';
@@ -55,7 +54,6 @@ export default function Profile() {
   const [socso, setSocso] = useState(profile.socsoMonthly > 0 ? senToInput(profile.socsoMonthly) : '');
   const [eis, setEis] = useState(profile.eisMonthly > 0 ? senToInput(profile.eisMonthly) : '');
   const [pcb, setPcb] = useState(profile.pcbMonthly > 0 ? senToInput(profile.pcbMonthly) : '');
-  const [startDay, setStartDay] = useState(profile.budgetStartDay);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -80,7 +78,6 @@ export default function Profile() {
         socsoMonthly: socsoSen,
         eisMonthly: eisSen,
         pcbMonthly: pcbSen,
-        budgetStartDay: startDay,
       }
     : null;
 
@@ -154,10 +151,6 @@ export default function Profile() {
         <View style={{ gap: 4 }}>
           <AmountInput compact label={t('profile.net')} value={net} onChange={(text) => setNet(text)} />
           <AppText variant="small" tone="muted">{t('profile.netHint')}</AppText>
-        </View>
-        <View style={{ gap: 8 }}>
-          <AppText variant="eyebrow" tone="muted">{t('profile.salaryDay')}</AppText>
-          <PaydayPicker value={startDay} onChange={setStartDay} />
         </View>
       </Section>
       <Section title={t('profile.section.deductions')}>

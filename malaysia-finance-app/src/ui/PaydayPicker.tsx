@@ -11,12 +11,8 @@ import { useTheme } from './useTheme';
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const COLUMNS = 6;
 
-/**
- * Salary day, 1 to 31 (31 means the last day of the month). The salary day and the budget start day are one
- * setting (`profile.budgetStartDay`), so the profile and budget screens both use this picker. One row shows the
- * chosen day; tapping it opens a grid of days, and picking one saves it straight away.
- */
-export function PaydayPicker({ value, onChange }: { value: number; onChange: (day: number) => void }) {
+/** Opens the Budget cycle start-day picker. */
+export function BudgetCyclePicker({ value, onChange }: { value: number; onChange: (day: number) => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -24,7 +20,7 @@ export function PaydayPicker({ value, onChange }: { value: number; onChange: (da
     <>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`${t('profile.salaryDay')}: ${dayLabel(value)}`}
+        accessibilityLabel={`${t('budget.startDay')}: ${dayLabel(value)}`}
         onPress={() => setOpen(true)}
         style={{
           flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: controlHeight, borderRadius: radius.control,
@@ -34,7 +30,7 @@ export function PaydayPicker({ value, onChange }: { value: number; onChange: (da
         <AppText variant="bodyStrong">{dayLabel(value)}</AppText>
         <Ionicons name="chevron-down" size={18} color={c.muted} />
       </PressableScale>
-      <DaySheet visible={open} title={t('profile.salaryDay')} value={value} onPick={onChange} onClose={() => setOpen(false)} a11yPrefix="Budget starts on" />
+      <DaySheet visible={open} title={t('budget.startDay')} value={value} onPick={onChange} onClose={() => setOpen(false)} a11yPrefix="Budget starts on" />
     </>
   );
 }
