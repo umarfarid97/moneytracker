@@ -133,7 +133,7 @@ export function reportHtml(i: ReportInput, title: string): string {
       .map((r) => `<tr>${r.map((c, n) => `<td${n === r.length - 1 ? ' class="n"' : ''}>${esc(c)}</td>`).join('')}</tr>`)
       .join('')}</tbody></table>`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-body{font-family:Helvetica,Arial,sans-serif;color:#111;padding:24px}h1{color:#0d5bd3;margin:0 0 4px}h2{margin:24px 0 8px}
+body{font-family:Helvetica,Arial,sans-serif;color:#111;padding:24px}h1{color:#173F60;margin:0 0 4px}h2{margin:24px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e3e6ea}
 th{color:#555}.n{text-align:right;white-space:nowrap}</style></head><body>
 <h1>${esc(title)}</h1><div>${esc(label)}</div>

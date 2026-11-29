@@ -1,7 +1,7 @@
 /**
  * Design direction (since 2026-10-25): modelled on the KWSP i-Akaun app.
  * - Light grey ground, plain white rounded cards with a soft neutral shadow. No gradients.
- * - One strong royal blue for actions, links, chevrons, the active tab and headline balances.
+ * - Dark marine blue for actions, links, chevrons, the active tab and headline balances.
  * - Plain black line icons, iOS-style list rows with thin dividers and blue chevrons.
  * - Green for money in, red-orange for money out.
  * - A large round blue + in the middle of the tab bar adds spending.
@@ -20,7 +20,7 @@ export type { Palette, Scheme, ThemeName } from './themeDefs';
 /** The Classic palettes: what the app has always looked like. Other themes live in THEMES. */
 export const palette = THEMES.classic.palette;
 
-export const marineGradient = ['#173F60', '#081C33'] as const;
+export { marineGradient } from './themeDefs';
 
 let activeName: ThemeName = 'classic';
 

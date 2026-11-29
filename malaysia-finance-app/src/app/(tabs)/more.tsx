@@ -8,6 +8,7 @@ import { AppText } from '@/ui/AppText';
 import { Card } from '@/ui/Card';
 import { IconBadge } from '@/ui/IconBadge';
 import { Screen } from '@/ui/Screen';
+import { marineGradient } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 type Path = '/wealth' | '/tax' | '/profile' | '/budget' | '/loan-calculator' | '/reports' | '/import-statement' | '/categories' | '/payment-methods' | '/owed' | '/settings' | '/demo';
@@ -19,20 +20,20 @@ const SECTIONS: { title: StringKey; items: Item[] }[] = [
     items: [
       { label: 'more.profile', path: '/profile', icon: 'person', color: '#4f46e5' },
       { label: 'more.budget', path: '/budget', icon: 'pie-chart', color: '#16a34a' },
-      { label: 'more.reports', path: '/reports', icon: 'bar-chart', color: '#0d5bd3' },
+      { label: 'more.reports', path: '/reports', icon: 'bar-chart', color: marineGradient[0] },
     ],
   },
   {
     title: 'more.section.wealth',
     items: [
-      { label: 'more.wealth', path: '/wealth', icon: 'trending-up', color: '#0d5bd3' },
-      { label: 'more.owed', path: '/owed', icon: 'people', color: '#0d5bd3' },
+      { label: 'more.wealth', path: '/wealth', icon: 'trending-up', color: marineGradient[0] },
+      { label: 'more.owed', path: '/owed', icon: 'people', color: marineGradient[0] },
     ],
   },
   {
     title: 'more.section.tax',
     items: [
-      { label: 'tax.title', path: '/tax', icon: 'document-text', color: '#0d5bd3' },
+      { label: 'tax.title', path: '/tax', icon: 'document-text', color: marineGradient[0] },
       { label: 'more.loan', path: '/loan-calculator', icon: 'home', color: '#7c3aed' },
     ],
   },
@@ -41,7 +42,7 @@ const SECTIONS: { title: StringKey; items: Item[] }[] = [
     items: [
       { label: 'more.categories', path: '/categories', icon: 'pricetags', color: '#ea580c' },
       { label: 'more.methods', path: '/payment-methods', icon: 'card', color: '#0284c7' },
-      { label: 'more.import', path: '/import-statement', icon: 'download', color: '#0d5bd3' },
+      { label: 'more.import', path: '/import-statement', icon: 'download', color: marineGradient[0] },
       { label: 'more.demo', path: '/demo', icon: 'flask', color: '#7c3aed' },
       { label: 'more.settings', path: '/settings', icon: 'settings', color: '#64748b' },
     ],

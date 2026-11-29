@@ -5,6 +5,11 @@
  */
 import type { Status } from '@/domain/budget';
 
+export const marineGradient = ['#173F60', '#081C33'] as const;
+const marineSoft = '#E6EEF4';
+const marineDarkAccent = '#91B9D5';
+const marineDarkSoft = '#192D3D';
+
 export type Scheme = 'light' | 'dark';
 export type ThemeName = 'classic' | 'green' | 'pastel' | 'mint';
 export const THEME_NAMES: readonly ThemeName[] = ['classic', 'green', 'pastel', 'mint'];
@@ -93,18 +98,18 @@ const classic: ThemeDef = {
   palette: {
     light: {
       ground: '#f4f5f7', surface: '#ffffff', raised: '#f6f7f9', border: '#e6e8ec', control: '#d8dce3', track: '#e9ecf1',
-      text: '#111318', muted: '#62677a', accent: '#0d5bd3', onAccent: '#ffffff', accentSoft: '#e8f0fc', accentInk: '#0a47a6',
+      text: '#111318', muted: '#62677a', accent: marineGradient[0], onAccent: '#ffffff', accentSoft: marineSoft, accentInk: marineGradient[0],
       positive: '#13a150', negative: '#d9430c', warning: '#a14a05',
-      brand: ['#0d5bd3', '#0d5bd3'], wash: ['#f4f5f7', '#f4f5f7'],
-      heroInk: '#0d5bd3', heroSoft: '#62677a', heroChip: '#e8f0fc', heroGradient: null,
+      brand: marineGradient, wash: ['#f4f5f7', '#f4f5f7'],
+      heroInk: marineGradient[0], heroSoft: '#62677a', heroChip: marineSoft, heroGradient: null,
       tagBg: '#eef0f3', tagInk: '#3a3f4b', wallpaperInk: 'transparent', wallpaperAccent: 'transparent', tilePalette: null, tileInk: '#111318',
     },
     dark: {
       ground: '#000000', surface: '#1c1c1e', raised: '#2c2c2e', border: '#38383a', control: '#48484a', track: '#2c2c2e',
-      text: '#f5f5f7', muted: '#9a9aa1', accent: '#5b9bff', onAccent: '#04122b', accentSoft: '#13274a', accentInk: '#a9c8ff',
+      text: '#f5f5f7', muted: '#9a9aa1', accent: marineDarkAccent, onAccent: marineGradient[1], accentSoft: marineDarkSoft, accentInk: '#BCD7E9',
       positive: '#4fd27f', negative: '#ff8a5c', warning: '#f5b565',
-      brand: ['#5b9bff', '#5b9bff'], wash: ['#000000', '#000000'],
-      heroInk: '#5b9bff', heroSoft: '#9a9aa1', heroChip: '#13274a', heroGradient: null,
+      brand: [marineDarkAccent, marineDarkAccent], wash: ['#000000', '#000000'],
+      heroInk: marineDarkAccent, heroSoft: '#9a9aa1', heroChip: marineDarkSoft, heroGradient: null,
       tagBg: '#2a2f34', tagInk: '#d3d7db', wallpaperInk: 'transparent', wallpaperAccent: 'transparent', tilePalette: null, tileInk: '#111318',
     },
   },

@@ -18,14 +18,15 @@ import { Screen } from '@/ui/Screen';
 import { DaySheet, dayLabel } from '@/ui/PaydayPicker';
 import { Sheet } from '@/ui/Sheet';
 import { THEMES, THEME_NAMES } from '@/ui/themeDefs';
+import { marineGradient } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 type Path = '/security' | '/notifications-settings' | '/backup';
 
 const ITEMS: { label: StringKey; path: Path; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { label: 'more.security', path: '/security', icon: 'lock-closed', color: '#0d5bd3' },
+  { label: 'more.security', path: '/security', icon: 'lock-closed', color: marineGradient[0] },
   { label: 'more.notifications', path: '/notifications-settings', icon: 'notifications', color: '#ea580c' },
-  { label: 'more.backup', path: '/backup', icon: 'cloud-upload', color: '#0d5bd3' },
+  { label: 'more.backup', path: '/backup', icon: 'cloud-upload', color: marineGradient[0] },
 ];
 
 /** Appearance, language and the things you set once: app lock, reminders and backup. */
