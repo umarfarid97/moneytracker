@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 import { LATEST_TAX_YEAR } from '@/data/tax';
 import { dayLabel, dayMonth, monthKey, shortDate, monthLabel, shiftMonth } from '@/domain/dates';
 import { periodEnd, periodKey, periodLabel } from '@/domain/budgetPeriod';
@@ -46,6 +46,7 @@ type Item =
   | { type: 'pending'; key: string; bill: PendingBill };
 
 const RELIEFS = LATEST_TAX_YEAR.reliefs;
+const NO_WEB_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
 
 /** A payday cycle is named after the month it ends in (30 Sep - 29 Oct is October), since that pay covers that month. */
 const namedMonth = (key: string, startDay: number) => (startDay === 1 ? key : monthKey(periodEnd(key, startDay)));
@@ -348,7 +349,7 @@ export default function Spending() {
                   color: c.text,
                   fontFamily: fontFamily.medium,
                   fontSize: 16,
-                  outlineWidth: 0,
+                  ...NO_WEB_OUTLINE,
                 }}
               />
               </View>
