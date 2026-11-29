@@ -238,8 +238,8 @@ describe('Bills: sheet fields', () => {
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill category Kesihatan' }));
-    expect(screen.queryByRole('button', { name: 'Start date' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+    expect(screen.getByText('Bill day')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Start date' }));
     await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 10, 1));
     await fireEvent.press(screen.getByRole('button', { name: 'End date' }));
@@ -350,7 +350,6 @@ describe('Bills: fixed or changes monthly', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add commitment' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Add commitment' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
-    await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Amount type' }));
     expect(screen.getByRole('button', { name: 'Fixed amount' })).toBeSelected();
     expect(screen.getByLabelText('Record automatically on the due date')).toBeTruthy();

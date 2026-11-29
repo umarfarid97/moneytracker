@@ -5,7 +5,6 @@ import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
 import { BNPL_PROVIDERS, instalmentNumber, LOAN_TYPES, startFromCycle } from '@/domain/loanTracker';
-import { Reveal } from '@/ui/Reveal';
 import { isValidDate } from '@/domain/dates';
 import { parsePercent, parseRM, senToInput, type Sen } from '@/domain/money';
 import type { Commitment, CommitmentKind, LoanType, NewCommitment } from '@/domain/types';
@@ -153,7 +152,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const [hasEnd, setHasEnd] = useState(existing?.endsOn != null);
   const [endsOn, setEndsOn] = useState(existing?.endsOn ?? today);
   const [step, setStep] = useState<'choose' | 'form'>(existing ? 'form' : 'choose');
-  const [moreOpen, setMoreOpen] = useState(existing !== null);
   const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -237,17 +235,19 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       </View>
     </FieldRow>
   );
-  const dayInput = { ...field, textAlign: 'left', borderWidth: 1, borderColor: c.control, borderRadius: radius.control, paddingHorizontal: 12 } as const;
+  const schedulePair = { flexDirection: 'row', alignItems: 'stretch', gap: 12 } as const;
+  const scheduleColumn = { flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' } as const;
+  const dayInput = { ...field, ...formRow(c.control), textAlign: 'left' } as const;
   const monthlyDays = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' }}>
-          <Label text={`${t('addflow.billDayShort')} (${t('bill.optional')})`} />
+      <View style={schedulePair}>
+        <View style={scheduleColumn}>
+          <Label text={t('addflow.billDayShort')} />
           <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
             onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
             keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' }}>
+        <View style={scheduleColumn}>
           <Label text={t('addflow.dueDayShort')} required />
           <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
             onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
@@ -280,26 +280,32 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const reliefBlock = (
     <ReliefPicker sideBySide reliefs={reliefs} value={reliefId} onChange={setReliefId} />
   );
-  const dateRow = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
-    <FieldRow label={`${label} (${t('bill.optional')})`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <DateField label={label} value={on ? value : ''} placeholder={t('bill.setDate')} borderless
-          onChange={(date) => { setValue(date); setOn(true); }} />
+  const dateColumn = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
+    <View style={scheduleColumn}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 24, gap: 4 }}>
+        <Label text={label} />
         {on ? (
           <PressableScale accessibilityRole="button" accessibilityLabel={`${t('bill.clearDate')} ${label}`}
-            onPress={() => setOn(false)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            onPress={() => setOn(false)} hitSlop={8}
+            style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={18} color={c.muted} />
           </PressableScale>
         ) : null}
       </View>
-    </FieldRow>
+      <View style={formRow(c.control)}>
+        <DateField label={label} value={on ? value : ''} placeholder={t('bill.setDate')} borderless
+          onChange={(date) => { setValue(date); setOn(true); }} />
+      </View>
+    </View>
   );
   const datesBlock = (
-    <View style={{ gap: 14 }}>
-      {dateRow(t('bill.startDate'), hasStart, setHasStart, startsOn, setStartsOn)}
-      {dateRow(t('bill.endDate'), hasEnd, setHasEnd, endsOn, setEndsOn)}
+    <>
+      <View style={schedulePair}>
+        {dateColumn(t('bill.startDate'), hasStart, setHasStart, startsOn, setStartsOn)}
+        {dateColumn(t('bill.endDate'), hasEnd, setHasEnd, endsOn, setEndsOn)}
+      </View>
       <AppText variant="small" tone="muted">{t('bill.datesHint')}</AppText>
-    </View>
+    </>
   );
   // A bill that changes every month can't be recorded for you: its amount is only known when paid.
   const autoRow = isVariable ? null : (
@@ -323,17 +329,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   };
 
   const moreOptions = (
-    <View style={{ gap: 8, padding: 16, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
-      <SelectRow grouped label={t('addflow.more')} value="" open={moreOpen} onPress={() => setMoreOpen((open) => !open)} />
-      {moreOpen ? (
-        <Reveal style={{ gap: 8 }}>
-          {datesBlock}
-          {methodBlock}
-          {reliefBlock}
-          {autoRow}
-        </Reveal>
-      ) : null}
-    </View>
+    <Section title={t('addflow.more')}>
+      {methodBlock}
+      {reliefBlock}
+      {autoRow}
+    </Section>
   );
 
   const suggestions = (dismiss: () => void) => (
@@ -544,6 +544,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                 </Section>
                 <Section title={t('loans.sec.schedule')}>
                   {monthlyDays}
+                  {datesBlock}
                   <View style={{ gap: 8 }}>
                     <SelectRow label={t('loans.schedule')} value={t(`loans.schedule.${schedule}`)}
                       open={picker === 'schedule'} onPress={() => setPicker('schedule')} />
@@ -580,6 +581,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
             ) : (
               <Section title={t('loans.sec.schedule')}>
                 {monthlyDays}
+                {datesBlock}
               </Section>
             )}
             {moreOptions}
