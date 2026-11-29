@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View, type TextStyle } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
 import { FREQUENCIES, isoWeekday } from '@/domain/commitments';
@@ -29,6 +29,8 @@ import { categoryLook, formRow, fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { sanitizeNumber } from '@/ui/numeric';
 import { Toggle } from '@/ui/Toggle';
+
+const NO_WEB_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
 
 export type CommitmentInput = NewCommitment;
 
@@ -217,6 +219,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   }
 
   const field = {
+    ...NO_WEB_OUTLINE,
     minHeight: 46,
     paddingHorizontal: 0,
     textAlign: 'right',

@@ -63,12 +63,15 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
               flexDirection: 'row',
               alignItems: 'center',
               paddingHorizontal: sideBySide ? 0 : 16,
-              gap: 10,
+              justifyContent: sideBySide ? 'flex-end' : 'flex-start',
+              gap: sideBySide ? 4 : 10,
             },
             plain || highlighted ? null : elevation(scheme),
           ]}
         >
-          {sideBySide ? null : (
+          {sideBySide ? (
+            <AppText variant="smallStrong" tone="muted">RM</AppText>
+          ) : (
             <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: highlighted ? 0 : 8, paddingVertical: 3 }}>
               <AppText variant={highlighted ? 'bodyStrong' : 'smallStrong'} color={c.accentInk}>RM</AppText>
             </View>
@@ -94,9 +97,10 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
             placeholderTextColor={plain || highlighted ? c.muted : c.control}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={[{ flex: 1, minWidth: 0, textAlign: sideBySide ? 'right' : undefined, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}
+            style={[{ minWidth: 0, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, sideBySide
+              ? { flexShrink: 1, width: Math.max(4, value.length, placeholder?.length ?? 0) * 10, textAlign: 'right' }
+              : { flex: 1 }, NO_WEB_OUTLINE]}
           />
-          {sideBySide ? <AppText variant="smallStrong" tone="muted">RM</AppText> : null}
         </View>
       </View>
       {invalid ? (
