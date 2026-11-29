@@ -25,8 +25,10 @@ export async function clearFinanceData(db: Db): Promise<void> {
         (5, 'Hiburan', 'film', 5, 'cat-Hiburan', ?),
         (6, 'Kesihatan', 'heart', 6, 'cat-Kesihatan', ?),
         (7, 'Pendidikan', 'book', 7, 'cat-Pendidikan', ?),
-        (8, 'Lain-lain', 'dots', 8, 'cat-Lain-lain', ?)`,
-      Array(8).fill(now),
+        (8, 'Lain-lain', 'dots', 8, 'cat-Lain-lain', ?),
+        (9, 'Loan', 'cash-outline', 9, 'cat-Loan', ?),
+        (10, 'Subscription', 'repeat-outline', 10, 'cat-Subscription', ?)`,
+      Array(10).fill(now),
     );
     await db.run(
       `INSERT INTO payment_methods (id, name, kind, sort_order, uid, updated_at) VALUES

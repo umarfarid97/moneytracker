@@ -186,6 +186,14 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE commitments ADD COLUMN due_month INTEGER CHECK (due_month BETWEEN 1 AND 12);
   ALTER TABLE commitments ADD COLUMN bill_lead_days INTEGER CHECK (bill_lead_days BETWEEN 0 AND 364);
   `,
+  `
+  INSERT OR IGNORE INTO categories (name, icon, sort_order, uid, updated_at)
+  SELECT 'Loan', 'cash-outline', (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories), 'cat-Loan', 0
+  WHERE NOT EXISTS (SELECT 1 FROM categories WHERE lower(trim(name)) IN ('loan', 'loans', 'pinjaman'));
+  INSERT OR IGNORE INTO categories (name, icon, sort_order, uid, updated_at)
+  SELECT 'Subscription', 'repeat-outline', (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories), 'cat-Subscription', 0
+  WHERE NOT EXISTS (SELECT 1 FROM categories WHERE lower(trim(name)) IN ('subscription', 'subscriptions', 'langganan'));
+  `,
 ];
 
 function projectsMigration(): string {

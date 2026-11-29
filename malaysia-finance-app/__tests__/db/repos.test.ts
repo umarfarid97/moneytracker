@@ -19,18 +19,30 @@ beforeEach(async () => {
 const version = async () => (await db.get<{ user_version: number }>('PRAGMA user_version'))!.user_version;
 
 describe('migrate', () => {
-  test('empty database reaches latest version with 8 default categories', async () => {
+  test('empty database reaches latest version with 10 default categories', async () => {
     expect(await version()).toBe(MIGRATIONS.length);
     const cats = await listCategories(db);
     expect(cats.map((c) => c.name)).toEqual([
-      'Makan', 'Transport', 'Bil', 'Rumah', 'Hiburan', 'Kesihatan', 'Pendidikan', 'Lain-lain',
+      'Makan', 'Transport', 'Bil', 'Rumah', 'Hiburan', 'Kesihatan', 'Pendidikan', 'Lain-lain', 'Loan', 'Subscription',
     ]);
   });
 
   test('running migrate again changes nothing', async () => {
     await migrate(db);
     expect(await version()).toBe(MIGRATIONS.length);
-    expect((await listCategories(db)).length).toBe(8);
+    expect((await listCategories(db)).length).toBe(10);
+  });
+
+  test('adds Subscription to an existing database without duplicating its Loan category', async () => {
+    const old = await createTestDb();
+    await migrate(old, MIGRATIONS.slice(0, -1));
+    await old.run("INSERT INTO categories (name, icon, sort_order) VALUES ('Loan', 'cash-outline', 12)");
+    const loan = (await listCategories(old)).find((category) => category.name === 'Loan');
+    await migrate(old);
+
+    const categories = await listCategories(old);
+    expect(categories.filter((category) => category.name === 'Loan')).toEqual([loan]);
+    expect(categories.filter((category) => category.name === 'Subscription')).toHaveLength(1);
   });
 
   test('upgrades an older seeded database without losing data', async () => {
