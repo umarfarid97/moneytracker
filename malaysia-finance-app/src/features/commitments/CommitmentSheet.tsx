@@ -112,11 +112,17 @@ function FieldRow({ label, required, children, grouped = false }: { label: strin
 
 type Picker = 'suggestions' | 'category' | 'method' | 'amountType' | 'schedule' | 'frequency' | 'weekday' | 'dueMonth';
 
+const recurringCategories = {
+  bill: { name: 'Bills', icon: 'receipt', aliases: ['bill', 'bil'] },
+  loan: { name: 'Loan', icon: 'cash-outline', aliases: ['loans', 'pinjaman'] },
+  subscription: { name: 'Subscription', icon: 'repeat-outline', aliases: ['subscriptions', 'langganan'] },
+};
+
 /** Mount with a fresh `key` each time it opens so the fields start from `existing`. */
 export function CommitmentSheet({ visible, existing, currentBalance = null, onClose, onSave, onDelete }: Props) {
   const { c } = useTheme();
   const today = useToday();
-  const { data: categories } = useCategories();
+  const { data: categories, add: addCategory } = useCategories();
   const { data: methods } = usePaymentMethods();
   const reliefs = useMemo(() => resolveTaxData(Number(today.slice(0, 4))).data.reliefs, [today]);
 
@@ -130,9 +136,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const [billLeadText, setBillLeadText] = useState(existing?.billLeadDays?.toString() ?? '');
   const [kind, setKind] = useState<CommitmentKind>(existing?.kind ?? 'bill');
   const [active, setActive] = useState(existing?.active ?? true);
-  const [categoryId, setCategoryId] = useState<number | null>(
-    existing ? existing.categoryId : (categories.find((cat) => cat.name === 'Bil')?.id ?? null),
-  );
+  const [categoryChoice, setCategoryChoice] = useState<number | null | undefined>(existing?.categoryId);
   const [methodId, setMethodId] = useState<number | null>(existing ? existing.paymentMethodId : (methods[0]?.id ?? null));
   const [reliefId, setReliefId] = useState<string | null>(existing?.reliefId ?? null);
   const [auto, setAuto] = useState(existing?.autoRecord ?? false);
@@ -288,9 +292,15 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
     </>
   );
-  const selectedCategory = categories.find((cat) => cat.id === categoryId);
+  const defaultCategory = recurringCategories[kind];
+  const savedDefault = [defaultCategory.name.toLowerCase(), ...defaultCategory.aliases]
+    .map((name) => categories.find((cat) => cat.name.trim().toLowerCase() === name))
+    .find((cat) => cat !== undefined);
+  const categoryId = categoryChoice === undefined ? savedDefault?.id ?? null : categoryChoice;
+  const missingDefault = categoryChoice === undefined && !savedDefault;
+  const selectedCategory = missingDefault ? defaultCategory : categories.find((cat) => cat.id === categoryId);
   const selectedMethod = methods.find((method) => method.id === methodId);
-  const categoryIcon = (category: (typeof categories)[number]) => {
+  const categoryIcon = (category: Pick<(typeof categories)[number], 'name' | 'icon'>) => {
     const look = categoryLook(category.name, category.icon);
     return <Ionicons name={look.icon} size={18} color={look.color} />;
   };
@@ -352,7 +362,10 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const flow: Flow = isLoan ? 'loan' : kind === 'subscription' ? 'other' : 'bill';
   const choosing = step === 'choose';
   const chooseFlow = (f: Flow) => {
-    if (FLOW_KIND[f] !== kind) setName('');
+    if (FLOW_KIND[f] !== kind) {
+      setName('');
+      setCategoryChoice(undefined);
+    }
     setKind(FLOW_KIND[f]);
     setVariable(false);
     setStep('form');
@@ -395,8 +408,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
             onPress={() => {
               setName(brand.name);
               setVariable(false);
-              const cat = categories.find((item) => item.name === brand.category);
-              if (cat) setCategoryId(cat.id);
               dismiss();
             }} />
         )) : BILLERS.map((brand) => (
@@ -407,8 +418,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
               setName(brand.name);
               setKind(brand.kind);
               setVariable(brand.variable);
-              const cat = categories.find((item) => item.name === brand.category);
-              if (cat) setCategoryId(cat.id);
               dismiss();
             }} />
         ))}
@@ -426,8 +435,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     if (picker === 'suggestions') return suggestions(dismiss);
     const options: { key: number | string; label: string; accessibilityLabel?: string; icon?: ReactNode; hint?: string; selected: boolean; select: () => void }[] = picker === 'category' ? categories.map((cat) => ({
       key: cat.id, label: cat.name, accessibilityLabel: `Bill category ${cat.name}`, icon: categoryIcon(cat),
-      selected: cat.id === categoryId, select: () => setCategoryId(cat.id),
-    })) : picker === 'method' ? methods.map((method) => ({
+      selected: cat.id === categoryId, select: () => setCategoryChoice(cat.id),
+    })).concat(!savedDefault ? [{
+      key: -1, label: defaultCategory.name, accessibilityLabel: `Bill category ${defaultCategory.name}`,
+      icon: categoryIcon(defaultCategory), selected: missingDefault, select: () => setCategoryChoice(undefined),
+    }] : []) : picker === 'method' ? methods.map((method) => ({
       key: method.id, label: methodLabel(method.name), accessibilityLabel: `Bill method ${method.name}`, icon: methodIcon(method),
       selected: method.id === methodId, select: () => setMethodId(method.id),
     })) : picker === 'amountType' ? ([false, true] as const).map((value) => ({
@@ -535,15 +547,18 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         title={existing ? t('common.save') : t(`addflow.save.${flow}`)}
         disabled={!valid || busy}
         onPress={() =>
-          run(() =>
-            onSave({
+          run(async () => {
+            const savedCategoryId = missingDefault
+              ? (await addCategory({ name: defaultCategory.name, icon: defaultCategory.icon })).id
+              : categoryId;
+            return onSave({
               name: name.trim(), amount: amount ?? 0, ...recurrence, billDayOfMonth: billDay, billLeadDays, kind, active,
-              categoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
+              categoryId: savedCategoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
               startDate: existing?.startDate ?? today,
               startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
               ...loanFields(),
-            }),
-          )
+            });
+          })
         }
       />
       {existing && onDelete ? (

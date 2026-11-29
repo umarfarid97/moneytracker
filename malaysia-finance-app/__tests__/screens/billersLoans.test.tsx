@@ -44,14 +44,17 @@ describe('biller presets', () => {
   test('the Subscription type has its own quick picks, which set the kind and category', async () => {
     const db = await freshDb();
     await openAdd(db, 'Subscription');
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue.text).toBe('Subscription');
     await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Subscription Netflix' }));
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
+    const category = await db.get<{ id: number }>("SELECT id FROM categories WHERE name = 'Subscription'");
+    expect(category).toBeTruthy();
     expect(await rows(db)).toEqual([
-      expect.objectContaining({ name: 'Netflix', kind: 'subscription', variable: 0, category_id: 5 }),
+      expect.objectContaining({ name: 'Netflix', kind: 'subscription', variable: 0, category_id: category?.id }),
     ]);
   });
 
@@ -91,11 +94,13 @@ describe('biller presets', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Loan \/ Instalment\./ }));
     expect(screen.getByLabelText('Name').props.value).toBe('');
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue.text).toBe('Loan');
     await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Home loan' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     expect(screen.getByLabelText('Name').props.value).toBe('');
+    expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue.text).toBe('Bil');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'My custom bill');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Subscription\./ }));
