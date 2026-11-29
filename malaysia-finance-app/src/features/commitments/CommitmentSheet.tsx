@@ -323,8 +323,8 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   };
 
   const moreOptions = (
-    <View style={{ gap: 8 }}>
-      <SelectRow label={t('addflow.more')} value="" open={moreOpen} onPress={() => setMoreOpen((open) => !open)} />
+    <View style={{ gap: 8, padding: 16, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+      <SelectRow grouped label={t('addflow.more')} value="" open={moreOpen} onPress={() => setMoreOpen((open) => !open)} />
       {moreOpen ? (
         <Reveal style={{ gap: 8 }}>
           {datesBlock}
