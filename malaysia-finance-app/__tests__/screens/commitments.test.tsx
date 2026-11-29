@@ -90,7 +90,7 @@ describe('Commitments screen', () => {
     await waitFor(() => expect(screen.getByText('No bills or loans yet')).toBeTruthy());
   });
 
-  test('add: fill the sheet and save', async () => {
+  test('add: a monthly schedule includes this month even after the bill and due dates', async () => {
     const db = await freshDb();
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add commitment' })).toBeTruthy());
@@ -99,10 +99,13 @@ describe('Commitments screen', () => {
     expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
+    await fireEvent.changeText(screen.getByLabelText('Bill date'), '5');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
-    expect(screen.getByText('Due 12 Nov')).toBeTruthy();
+    expect(screen.getByText('Due 12 Oct')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Netflix'));
+    expect(screen.getByRole('button', { name: 'Record payment' })).toBeEnabled();
     const row = await db.get<{ name: string; amount: number; day_of_month: number; kind: string }>(
       'SELECT name, amount, day_of_month, kind FROM commitments',
     );

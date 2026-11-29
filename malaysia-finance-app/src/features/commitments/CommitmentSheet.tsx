@@ -6,7 +6,7 @@ import { BILLERS } from '@/domain/billers';
 import { FREQUENCIES, isoWeekday } from '@/domain/commitments';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
 import { BNPL_PROVIDERS, instalmentNumber, LOAN_TYPES, startFromCycle } from '@/domain/loanTracker';
-import { daysInMonth, isValidDate } from '@/domain/dates';
+import { daysInMonth, isValidDate, monthKey } from '@/domain/dates';
 import { parsePercent, parseRM, senToInput, type Sen } from '@/domain/money';
 import type { Commitment, CommitmentFrequency, CommitmentKind, LoanType, NewCommitment } from '@/domain/types';
 import { useCategories } from '@/hooks/useCategories';
@@ -554,7 +554,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
             return onSave({
               name: name.trim(), amount: amount ?? 0, ...recurrence, billDayOfMonth: billDay, billLeadDays, kind, active,
               categoryId: savedCategoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
-              startDate: existing?.startDate ?? today,
+              startDate: existing ? existing.startDate : monthly ? `${monthKey(today)}-01` : today,
               startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
               ...loanFields(),
             });

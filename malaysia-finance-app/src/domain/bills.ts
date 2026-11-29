@@ -46,7 +46,7 @@ export type BillStatus = {
 
 /**
  * Where a bill stands today. `paidDueDates` are the due dates that already have their spending recorded.
- * Due dates before the day the bill was added are ignored, so a new bill is never shown as overdue.
+ * Due dates before the schedule's tracking start are ignored.
  */
 export function billStatus(i: { commitment: Commitment; today: string; paidDueDates: Iterable<string> }): BillStatus {
   const { commitment: c, today } = i;
