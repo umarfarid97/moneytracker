@@ -91,6 +91,8 @@ describe('Home balance left', () => {
     await waitFor(() => expect(screen.getByText('Balance left this month')).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Show balance' }));
     expect(screen.getByText('RM 4,700.00')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See which bills are still to pay' }));
+    expect(await screen.findByText('Nothing is left to pay this month.')).toBeTruthy();
   });
 
   test('hides the balance and its details until the eye is tapped, and hides again', async () => {

@@ -114,14 +114,24 @@ export default function Home() {
             <AppText variant="eyebrow" color={balanceSoft}>
               {t('home.balanceTitle')}
             </AppText>
-            <Pressable
-              onPress={toggleHidden}
-              accessibilityRole="button"
-              accessibilityLabel={t(hidden ? 'home.balanceShow' : 'home.balanceHide')}
-              hitSlop={12}
-            >
-              <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={balanceSoft} />
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <Pressable
+                onPress={() => setBillsOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.balanceUpcomingOpen')}
+                hitSlop={8}
+              >
+                <Ionicons name="information-circle-outline" size={22} color={balanceSoft} />
+              </Pressable>
+              <Pressable
+                onPress={toggleHidden}
+                accessibilityRole="button"
+                accessibilityLabel={t(hidden ? 'home.balanceShow' : 'home.balanceHide')}
+                hitSlop={12}
+              >
+                <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={balanceSoft} />
+              </Pressable>
+            </View>
           </View>
           <AppText variant="kpi" color={balance.left < 0 && !hidden ? '#FFB7B7' : balanceInk}>
             {hidden ? money(0) : balance.left >= 0 ? formatRM(balance.left) : `-${formatRM(-balance.left)}`}
@@ -132,18 +142,9 @@ export default function Home() {
               : t('home.balanceDetail', { income: money(balance.income), spent: money(balance.spent) })}
           </AppText>
           {balance.upcoming > 0 ? (
-            <Pressable
-              onPress={() => setBillsOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t('home.balanceUpcomingOpen')}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-            >
-              <AppText variant="small" color={balanceSoft} style={{ flexShrink: 1 }}>
-                {t('home.balanceUpcoming', { upcoming: money(balance.upcoming), free: money(Math.max(0, balance.afterBills)) })}
-              </AppText>
-              <Ionicons name="information-circle-outline" size={16} color={balanceSoft} />
-            </Pressable>
+            <AppText variant="small" color={balanceSoft}>
+              {t('home.balanceUpcoming', { upcoming: money(balance.upcoming), free: money(Math.max(0, balance.afterBills)) })}
+            </AppText>
           ) : null}
         </View>
       ) : (
