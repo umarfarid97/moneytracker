@@ -303,7 +303,7 @@ export default function Commitments() {
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <AppText variant="section" testID={`group-${g.kind}`}>{t(`commitments.group.${g.kind}`)}</AppText>
                 {g.count > 0 ? (
-                  <AppText variant="smallStrong" tone="muted" testID={`group-total-${g.kind}`}>{formatRM(g.total)}</AppText>
+                  <AppText variant="smallStrong" tone="muted" testID={`group-total-${g.kind}`}>{t('addflow.groupMonthly', { amount: formatRM(g.total) })}</AppText>
                 ) : null}
               </View>
               {g.rows.length === 0 ? (

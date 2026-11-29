@@ -51,12 +51,25 @@ describe('Commitments screen', () => {
     await addRow(db, 'Gym', 15000, 25, 'subscription');
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Astro')).toBeTruthy());
-    expect(screen.getByTestId('group-total-bill').props.children).toBe('RM 100.00');
-    expect(screen.getByTestId('group-total-loan').props.children).toBe('RM 1,200.00');
-    expect(screen.getByTestId('group-total-subscription').props.children).toBe('RM 239.00');
+    expect(screen.getByTestId('group-total-bill').props.children).toBe('RM 100.00 / month');
+    expect(screen.getByTestId('group-total-loan').props.children).toBe('RM 1,200.00 / month');
+    expect(screen.getByTestId('group-total-subscription').props.children).toBe('RM 239.00 / month');
     expect(screen.getAllByTestId('commitment-name').map((n) => n.props.children)).toEqual(['TNB', 'Rumah', 'Astro', 'Gym']);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Loans' })[0]);
     expect(screen.getAllByTestId('commitment-name').map((n) => n.props.children)).toEqual(['Rumah']);
+  });
+
+  test('each group total converts its payment frequency to a monthly amount', async () => {
+    const db = await freshDb();
+    await db.run(`INSERT INTO commitments (name, amount, day_of_month, kind, frequency, due_month) VALUES
+      ('Weekly bill', 10000, 5, 'bill', 'weekly', NULL),
+      ('Daily instalment', 1000, 1, 'loan', 'daily', NULL),
+      ('Annual plan', 120000, 1, 'subscription', 'yearly', 4)`);
+    await renderWithData(db, <Commitments />);
+    expect((await screen.findByTestId('group-total-bill')).props.children).toBe('RM 434.82 / month');
+    expect(screen.getByTestId('group-total-loan').props.children).toBe('RM 304.38 / month');
+    expect(screen.getByTestId('group-total-subscription').props.children).toBe('RM 100.00 / month');
+    expect(screen.getByTestId('commitments-total').props.children).toBe('RM 839.20');
   });
 
   test('paused commitments are listed last and left out of the total', async () => {
