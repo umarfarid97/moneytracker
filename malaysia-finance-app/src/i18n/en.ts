@@ -15,7 +15,7 @@ export const en = {
 
   'tab.home': 'Home',
   'tab.spending': 'Spending',
-  'tab.commitments': 'Bills',
+  'tab.commitments': 'Recurring',
   'tab.tax': 'Tax',
   'tab.more': 'More',
 
@@ -92,7 +92,7 @@ export const en = {
   'budget.alert.over': '{category} is over budget',
   'budget.alert.overBody': '{over} over {limit}.',
 
-  'commitments.title': 'Bills & loans',
+  'commitments.title': 'Recurring',
   'commitments.total': 'Total every month',
   'commitments.dueToday': 'Due today',
   'commitments.dueIn': 'Due in {days} days',

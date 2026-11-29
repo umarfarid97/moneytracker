@@ -15,7 +15,7 @@ export const ms: Record<StringKey, string> = {
 
   'tab.home': 'Utama',
   'tab.spending': 'Perbelanjaan',
-  'tab.commitments': 'Bil',
+  'tab.commitments': 'Berulang',
   'tab.tax': 'Cukai',
   'tab.more': 'Lagi',
 
@@ -92,7 +92,7 @@ export const ms: Record<StringKey, string> = {
   'budget.alert.over': '{category} melebihi bajet',
   'budget.alert.overBody': '{over} melebihi {limit}.',
 
-  'commitments.title': 'Bil & pinjaman',
+  'commitments.title': 'Berulang',
   'commitments.total': 'Jumlah setiap bulan',
   'commitments.dueToday': 'Perlu dibayar hari ini',
   'commitments.dueIn': 'Perlu dibayar dalam {days} hari',
