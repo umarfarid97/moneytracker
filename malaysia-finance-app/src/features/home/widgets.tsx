@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { brandForBill, brandForNote, type BillBrand } from '@/domain/brandLookup';
+import { brandForBill, type BillBrand } from '@/domain/brandLookup';
 import { billEstimate, billStatus, paidDueDatesFor } from '@/domain/bills';
 import { periodKey } from '@/domain/budgetPeriod';
 import { dayLabel } from '@/domain/dates';
@@ -38,14 +38,14 @@ import type { WidgetId } from '@/domain/homeLayout';
 type Path = '/commitments' | '/spending' | '/savings' | '/net-worth' | '/epf' | '/owed' | '/tax' | '/zakat';
 
 /** The white card every optional Home card sits in; tapping it opens the full screen. */
-function WidgetCard({ title, path, children }: { title: string; path: Path; children: ReactNode }) {
+function WidgetCard({ title, path, children, showChevron = true }: { title: string; path: Path; children: ReactNode; showChevron?: boolean }) {
   const { c } = useTheme();
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={title} onPress={() => router.push(path)} pressedScale={0.99}>
       <Card style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <AppText variant="eyebrow" tone="muted">{title}</AppText>
-          <Ionicons name="chevron-forward" size={18} color={c.accent} />
+          {showChevron ? <Ionicons name="chevron-forward" size={18} color={c.accent} /> : null}
         </View>
         {children}
       </Card>
@@ -109,9 +109,9 @@ function Recent() {
   const name = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
   const latest = expenses.slice(0, 5);
   return (
-    <WidgetCard title={t('widget.recent')} path="/spending">
+    <WidgetCard title={t('widget.recent')} path="/spending" showChevron={false}>
       {latest.length === 0 ? <Note>{t('widgets.recent.none')}</Note> : latest.map((e) => (
-        <Row key={e.id} left={e.note.trim() || name.get(e.categoryId) || ''} sub={`${name.get(e.categoryId) ?? ''} · ${dayLabel(e.date, today)}`} right={formatRM(e.amount)} brand={brandForNote(e.note)} />
+        <Row key={e.id} left={e.note.trim() || name.get(e.categoryId) || ''} sub={`${name.get(e.categoryId) ?? ''} · ${dayLabel(e.date, today)}`} right={formatRM(e.amount)} />
       ))}
     </WidgetCard>
   );
