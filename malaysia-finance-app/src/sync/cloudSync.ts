@@ -1,4 +1,3 @@
-import { isDemoLoaded } from '@/db/repos/demo';
 import type { Db } from '@/db/types';
 import { fromBase64, toBase64 } from './bytes';
 import { CloudAuthError, CloudConflictError, CloudError, type CloudApi } from './cloudApi';
@@ -6,7 +5,7 @@ import { BadBlobError, openReceipt, openSnapshot, sealReceipt, sealSnapshot } fr
 import { mergeSnapshots } from './merge';
 import { isStoredReceipt, prepareReceipts, readReceiptBase64, RECEIPT_FILES, receiptExists, writeReceiptBase64 } from './receiptFiles';
 import { applySnapshot, canonical, exportSnapshot, isSnapshot, schemaVersion, withAllTables, type Snapshot } from './snapshot';
-import { DemoLoadedError, SyncTooNewError } from './syncErrors';
+import { SyncTooNewError } from './syncErrors';
 
 const NAME = /^[A-Za-z0-9._-]{1,100}$/;
 /** Merge-and-upload tries before giving up; each retry means another phone uploaded in between. */
@@ -29,7 +28,6 @@ export type CloudSyncResult = {
 export async function syncWithCloud(
   db: Db, api: CloudApi, dataKey: Uint8Array, knownVersion: number | null = null,
 ): Promise<CloudSyncResult> {
-  if (await isDemoLoaded(db)) throw new DemoLoadedError();
   if (knownVersion !== null && (await api.version()) === knownVersion) {
     // Data has not moved, but another device may have uploaded a photo since: fetch any this device lacks.
     if (RECEIPT_FILES) {

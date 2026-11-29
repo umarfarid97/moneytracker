@@ -17,7 +17,6 @@ import {
   addPaymentMethod, deletePaymentMethod, listPaymentMethods, renamePaymentMethod,
 } from '@/db/repos/paymentMethods';
 import { getSetting, setSetting } from '@/db/repos/appSettings';
-import { isDemoLoaded } from '@/db/repos/demo';
 import { getProfile, saveProfile } from '@/db/repos/profile';
 import {
   addReliefClaim, deleteReliefClaim, listAllReliefClaims, updateReliefClaim,
@@ -147,8 +146,6 @@ export type DataContextValue = {
   homeLayout: HomeLayoutPrefs;
   /** Takes the new layout, or a function from the latest one, so quick successive changes never overwrite each other. */
   saveHomeLayout: (update: HomeLayoutPrefs | ((prev: HomeLayoutPrefs) => HomeLayoutPrefs)) => Promise<void>;
-  /** Demo data (More > Demo data) is loaded: shown as a banner, and Drive sync waits until it is cleared. */
-  demoLoaded: boolean;
   /** Year of assessment picked on the tax screens (null = the current year). */
   taxYearChoice: number | null;
   setTaxYearChoice: (year: number | null) => void;
@@ -169,26 +166,26 @@ type Loaded = {
   commitments: Commitment[]; reliefClaims: ReliefClaim[]; profile: Profile; paymentMethods: PaymentMethod[];
   retirementEntries: RetirementEntry[]; givingRecords: GivingRecord[]; savingsAccounts: SavingsAccount[];
   owedEntries: OwedEntry[]; owedProjects: OwedProject[]; incomeRules: IncomeRule[]; incomeEntries: IncomeEntry[];
-  homeLayout: HomeLayoutPrefs; demoLoaded: boolean;
+  homeLayout: HomeLayoutPrefs;
   themeSaved: { theme: string | null; appearance: string | null; at: number };
 };
 
 async function loadAll(db: Db): Promise<Loaded> {
   const [
     categories, expenses, budgets, commitments, reliefClaims, profile, paymentMethods,
-    retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries, homeLayoutRaw, demoLoaded, themeRaw, appearanceRaw, themeAt,
+    retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries, homeLayoutRaw, themeRaw, appearanceRaw, themeAt,
   ] = await Promise.all([
     listCategories(db), listAllExpenses(db), listAllBudgets(db),
     listCommitments(db), listAllReliefClaims(db), getProfile(db), listPaymentMethods(db),
     listRetirementEntries(db), listGivingRecords(db), listSavingsAccounts(db),
     listOwedEntries(db), listOwedProjects(db), listIncomeRules(db), listIncomeEntries(db),
-    getSetting(db, HOME_LAYOUT_KEY), isDemoLoaded(db),
+    getSetting(db, HOME_LAYOUT_KEY),
     getSetting(db, THEME_KEY), getSetting(db, APPEARANCE_KEY), getSetting(db, THEME_AT_KEY),
   ]);
   return {
     categories, expenses, budgets, commitments, reliefClaims, profile, paymentMethods,
     retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries,
-    homeLayout: parseHomeLayout(homeLayoutRaw), demoLoaded,
+    homeLayout: parseHomeLayout(homeLayoutRaw),
     themeSaved: { theme: themeRaw, appearance: appearanceRaw, at: Number(themeAt) || 0 },
   };
 }
@@ -219,7 +216,6 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
   const [incomeRules, setIncomeRules, incomeRulesRef] = useSyncedState<IncomeRule[]>([]);
   const [incomeEntries, setIncomeEntries, incomeEntriesRef] = useSyncedState<IncomeEntry[]>([]);
   const [homeLayout, setHomeLayout, homeLayoutRef] = useSyncedState<HomeLayoutPrefs>(parseHomeLayout(null));
-  const [demoLoaded, setDemoLoaded] = useState(false);
 
   const apply = useCallback((data: Loaded) => {
     setCategories(data.categories); setExpenses(data.expenses); setBudgets(data.budgets);
@@ -231,10 +227,9 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
     setHomeLayout(data.homeLayout);
     // A theme choice synced from another device takes over here.
     if (data.themeSaved.at) applyThemePrefs(data.themeSaved);
-    setDemoLoaded(data.demoLoaded);
   }, [
     setCategories, setExpenses, setBudgets, setCommitments, setReliefClaims, setProfile, setPaymentMethods,
-    setRetirementEntries, setGivingRecords, setSavingsAccounts, setOwedEntries, setOwedProjects, setIncomeRules, setIncomeEntries, setHomeLayout, setDemoLoaded,
+    setRetirementEntries, setGivingRecords, setSavingsAccounts, setOwedEntries, setOwedProjects, setIncomeRules, setIncomeEntries, setHomeLayout,
   ]);
 
   useEffect(() => {
@@ -409,7 +404,7 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
           throw e;
         }
       },
-      db, categories, expenses, budgets, commitments, reliefClaims, profile, taxYearChoice, setTaxYearChoice, demoLoaded,
+      db, categories, expenses, budgets, commitments, reliefClaims, profile, taxYearChoice, setTaxYearChoice,
       paymentMethods, payBill, runAutoRecord,
       async reload() {
         apply(await loadAll(db));
@@ -486,7 +481,7 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
       },
     };
   }, [db, loaded, profile, categories, expenses, budgets, commitments, reliefClaims, paymentMethods,
-    retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries, homeLayout, demoLoaded, taxYearChoice, apply]);
+    retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries, homeLayout, taxYearChoice, apply]);
 
   if (failure) throw failure;
   if (!value) return null;

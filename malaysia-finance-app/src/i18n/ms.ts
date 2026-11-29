@@ -4,7 +4,6 @@ import { homeLayoutMs } from './homeLayout';
 import { lockRemindersMs } from './lockReminders';
 import { addFlowMs } from './addFlow';
 import { billDatesMs } from './billDates';
-import { statementImportMs } from './statementImport';
 import { reportsMs } from './reports';
 import { cleanupMs } from './cleanup';
 import { cloudMs } from './cloud';
@@ -346,22 +345,6 @@ export const ms: Record<StringKey, string> = {
   'backup.problem.signIn': 'Log masuk Duit cloud telah tamat tempoh. Buka Duit cloud untuk log masuk semula.',
   'backup.problem.tooNew': 'Data cloud anda disimpan oleh versi Duit yang lebih baharu. Kemas kini aplikasi pada peranti ini untuk terus menyegerak.',
   'backup.problem.offline': 'Tiada sambungan internet. Duit akan menyegerak apabila anda kembali dalam talian.',
-  'backup.problem.demo': 'Segerak dijeda semasa data demo dimuatkan, supaya angka rekaan tidak sampai ke salinan cloud anda. Kosongkan data demo di Lagi > Data demo untuk meneruskan.',
-  'backup.demo': 'Data demo dimuatkan. Segerak cloud dijeda dan fail sandaran tidak akan memasukkannya.',
-  'demo.title': 'Data demo',
-  'demo.banner': 'Data demo dimuatkan. Ketik untuk urus.',
-  'demo.intro': 'Isi Duit dengan data rekaan untuk pekerja bergaji di Kuala Lumpur (gaji, perbelanjaan, bil, pinjaman, bajet, simpanan, KWSP, zakat, pelepasan cukai, bil yang dibahagi dan pendapatan berulang) supaya anda boleh mencuba setiap ciri.',
-  'demo.safe': 'Semua yang ditambah ditandakan. Mengosongkan hanya membuang data demo dan tidak pernah data anda sendiri. Profil anda hanya diisi jika masih kosong, dan dipulihkan apabila anda mengosongkan.',
-  'demo.load': 'Muatkan data demo',
-  'demo.clear': 'Kosongkan data demo',
-  'demo.loadTitle': 'Muatkan data demo?',
-  'demo.loadMessage': 'Perbelanjaan, bil, simpanan dan lain-lain rekaan akan ditambah bersama data anda sendiri. Anda boleh mengosongkannya bila-bila masa. Segerak cloud dijeda sehingga itu.',
-  'demo.clearTitle': 'Kosongkan data demo?',
-  'demo.clearMessage': 'Ini membuang data demo, serta apa-apa yang anda tambah dalam bil, projek atau pendapatan berulang demo. Data anda sendiri kekal.',
-  'demo.loaded': 'Data demo dimuatkan.',
-  'demo.cleared': 'Data demo dikosongkan.',
-  'demo.failed': 'Tidak berjaya. Tiada apa yang diubah.',
-  'demo.syncPaused': 'Segerak cloud dijeda semasa data demo dimuatkan.',
   'backup.problem.photosFull': 'Storan cloud untuk foto resit penuh, jadi sesetengah foto kekal pada peranti ini sahaja. Data anda yang lain telah disegerak.',
   'backup.problem.failed': 'Segerak tidak selesai. Duit akan mencuba lagi tidak lama lagi.',
   'backup.file': 'Fail sandaran',
@@ -399,7 +382,6 @@ export const ms: Record<StringKey, string> = {
   'settings.clearDataSuccess': 'Data anda telah dipadam.',
   'settings.clearDataError': 'Duit tidak dapat menyelesaikan pemadaman data.',
   'settings.spendingStart': 'Bulan perbelanjaan bermula pada',
-  'more.demo': 'Data demo',
   'more.language': 'Bahasa',
 
   'scan.reading': 'Membaca resit...',
@@ -684,7 +666,6 @@ export const ms: Record<StringKey, string> = {
   'income.entryDeleteMessage': 'Ia dikeluarkan daripada jumlah.',
   'income.empty': 'Belum ada pendapatan tambahan',
   'income.emptyHint': 'Tambah sesuatu yang berulang, seperti sewa, dan ia direkod untuk anda pada harinya setiap bulan.',
-  ...statementImportMs,
 
   ...reportsMs,
   ...homeLayoutMs,

@@ -1,7 +1,6 @@
 import { DEFAULT_PROJECT_UID } from '@/db/migrations';
 import type { Db, SqlParam } from '@/db/types';
 import { FALLBACK_CATEGORY } from '@/db/repos/categories';
-import { demoUids, realProfile } from '@/db/repos/demo';
 import { getSetting, setSetting } from '@/db/repos/appSettings';
 import { THEME_KEY, APPEARANCE_KEY, THEME_AT_KEY } from '@/domain/themePrefs';
 import { HOME_LAYOUT_KEY, HOME_LAYOUT_AT_KEY, parseHomeLayout } from '@/domain/homeLayout';
@@ -81,15 +80,14 @@ export async function schemaVersion(db: Db): Promise<number> {
   return (await db.get<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
 }
 
-/** Reads everything into a snapshot. Demo data (More > Demo data) is left out, and the profile is as it was before it. */
+/** Reads everything into a snapshot. */
 export async function exportSnapshot(db: Db, now: number = Date.now()): Promise<Snapshot> {
   const raw = {} as Record<EntityTable, Row[]>;
   const uidOf = {} as Record<EntityTable, Map<number, string>>;
-  const demo = await demoUids(db);
   for (const t of ENTITY_TABLES) {
     const all = await db.all<Row>(`SELECT * FROM ${t} ORDER BY id`);
     uidOf[t] = new Map(all.map((r) => [r.id as number, r.uid as string]));
-    raw[t] = demo.has(t) ? all.filter((r) => !demo.get(t)!.has(r.uid as string)) : all;
+    raw[t] = all;
   }
   const toUid = (parent: Parent, id: SqlParam) => (id == null ? null : uidOf[parent].get(id as number) ?? null);
 
@@ -103,10 +101,9 @@ export async function exportSnapshot(db: Db, now: number = Date.now()): Promise<
   }
   for (const b of await db.all<Row>('SELECT * FROM budgets')) {
     const category = toUid('categories', b.category_id);
-    if (category && !demo.get('budgets')?.has(`${category}|${b.month}`)) tables.budgets.push({ ...b, category_id: category });
+    if (category) tables.budgets.push({ ...b, category_id: category });
   }
-  const currentProfile = await db.get<Row>('SELECT * FROM profile WHERE id = 1');
-  const profileRow = currentProfile ? await realProfile(db, currentProfile) : null;
+  const profileRow = await db.get<Row>('SELECT * FROM profile WHERE id = 1');
   const { id: _id, ...profile } = profileRow ?? {};
   const homeLayout = await exportHomeLayout(db, uidOf.categories);
   const themePrefs = await exportThemePrefs(db);

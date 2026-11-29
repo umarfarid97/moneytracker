@@ -1,3 +1,4 @@
+import { retireDemoData } from './repos/retireDemo';
 /**
  * Web build only (browser previews of the app). Phones use client.ts with expo-sqlite.
  * The browser has no SQLite, so this runs sql.js and keeps the database in localStorage.
@@ -45,5 +46,6 @@ export async function openDb(name = 'duit.db'): Promise<Db> {
     }
   });
   await migrate(db);
+  await retireDemoData(db);
   return db;
 }

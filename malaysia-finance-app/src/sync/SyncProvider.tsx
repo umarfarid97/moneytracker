@@ -15,10 +15,10 @@ import { deviceName } from './deviceName';
 import { DriveAuthError } from './drive';
 import { syncWithDrive } from './driveSync';
 import { googleAuth } from './googleAuth';
-import { DemoLoadedError, SyncTooNewError } from './syncErrors';
+import { SyncTooNewError } from './syncErrors';
 
 /** Why the last sync failed: sign in again, update the app, no internet, the data key no longer fits, or something else. */
-export type SyncProblem = 'signIn' | 'tooNew' | 'offline' | 'locked' | 'demo' | 'photosFull' | 'failed';
+export type SyncProblem = 'signIn' | 'tooNew' | 'offline' | 'locked' | 'photosFull' | 'failed';
 
 /** Where the sign-in is: not started, waiting for a passphrase to be chosen or entered, or syncing. */
 export type CloudStep = 'off' | 'create' | 'unlock' | 'ready';
@@ -173,7 +173,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           setProblem(
             e instanceof CloudAuthError ? 'signIn'
               : e instanceof SyncTooNewError ? 'tooNew'
-                : e instanceof DemoLoadedError ? 'demo'
                   : e instanceof TypeError ? 'offline'
                     : 'failed',
           );

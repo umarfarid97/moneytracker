@@ -9,6 +9,7 @@ import { setBudget, listBudgets } from '@/db/repos/budgets';
 import { addCommitment, listCommitments, updateCommitment, deleteCommitment } from '@/db/repos/commitments';
 import { addReliefClaim, listReliefClaims, deleteReliefClaim } from '@/db/repos/reliefClaims';
 import { getProfile, saveProfile } from '@/db/repos/profile';
+import { retireDemoData } from '@/db/repos/retireDemo';
 
 let db: Db;
 beforeEach(async () => {
@@ -17,6 +18,28 @@ beforeEach(async () => {
 });
 
 const version = async () => (await db.get<{ user_version: number }>('PRAGMA user_version'))!.user_version;
+
+test('retiring demo data preserves real payments and profile edits', async () => {
+  const bill = await db.run("INSERT INTO commitments (name, amount, day_of_month, kind, uid) VALUES ('Sample', 100, 15, 'bill', 'demo-bill')");
+  await db.run("INSERT INTO demo_records (tbl, ref) VALUES ('commitments', 'demo-bill'), ('expenses', 'demo-spending')");
+  await db.run("INSERT INTO expenses (amount, category_id, date, note, uid) VALUES (100, 3, '2026-10-15', 'Sample', 'demo-spending')");
+  await addExpense(db, { amount: 200, categoryId: 3, date: '2026-10-15', note: 'My payment', receiptUri: null, commitmentId: bill.lastInsertRowId, dueDate: '2026-10-15' });
+  await db.run('UPDATE profile SET gross_monthly = 650000, budget_start_day = 10');
+  await db.run("INSERT INTO app_settings (key, value) VALUES ('demo.profile', ?)", [
+    JSON.stringify({ prev: { gross_monthly: 0, budget_start_day: 1 }, demo: { gross_monthly: 650000, budget_start_day: 25 } }),
+  ]);
+
+  await retireDemoData(db);
+  await retireDemoData(db);
+
+  expect(await listCommitments(db)).toEqual([]);
+  expect(await listExpensesByDate(db, '2026-10-15')).toEqual([
+    expect.objectContaining({ note: 'My payment', commitmentId: null, dueDate: null }),
+  ]);
+  expect(await getProfile(db)).toMatchObject({ grossMonthly: 0, budgetStartDay: 10 });
+  expect(await db.all('SELECT * FROM demo_records')).toEqual([]);
+  expect(await db.all('SELECT * FROM sync_deleted')).toEqual([]);
+});
 
 describe('migrate', () => {
   test('empty database reaches latest version with 10 default categories', async () => {

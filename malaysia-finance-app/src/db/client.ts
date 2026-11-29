@@ -1,3 +1,4 @@
+import { retireDemoData } from './repos/retireDemo';
 import * as SQLite from 'expo-sqlite';
 import { migrate } from './migrations';
 import type { Db } from './types';
@@ -27,5 +28,6 @@ export async function openDb(name = 'duit.db'): Promise<Db> {
   };
 
   await migrate(db);
+  await retireDemoData(db);
   return db;
 }

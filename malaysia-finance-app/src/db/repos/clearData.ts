@@ -2,7 +2,6 @@ import { HOME_LAYOUT_AT_KEY, HOME_LAYOUT_KEY, parseHomeLayout } from '@/domain/h
 import { DEFAULT_PROJECT_UID } from '../migrations';
 import type { Db } from '../types';
 import { setSetting } from './appSettings';
-import { forgetDemoData } from './demo';
 import { saveProfile } from './profile';
 
 const RECORD_TABLES = [
@@ -49,7 +48,6 @@ export async function clearFinanceData(db: Db): Promise<void> {
       grossMonthly: 0, netMonthlyOverride: null, epfRate: 0.11, socsoMonthly: 0, eisMonthly: 0,
       budgetStartDay: 1, spendingStartDay: 1, reminderDays: 1, pcbMonthly: 0,
     });
-    await forgetDemoData(db);
     await setSetting(db, HOME_LAYOUT_KEY, JSON.stringify(parseHomeLayout(null)));
     await setSetting(db, HOME_LAYOUT_AT_KEY, String(now));
   });

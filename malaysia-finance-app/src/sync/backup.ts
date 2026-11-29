@@ -1,4 +1,3 @@
-import { forgetDemoData } from '@/db/repos/demo';
 import type { Db } from '@/db/types';
 import { isReceiptReference } from '@/receiptReference';
 import { isStoredReceipt, readReceiptBase64, writeReceiptBase64 } from './receiptFiles';
@@ -52,8 +51,6 @@ export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
   }
   const { receipts: _receipts, ...snapshot } = backup;
   await restoreSnapshot(db, snapshot);
-  // The restore replaced everything, demo rows included.
-  await forgetDemoData(db);
 }
 
 function validBackupReceipts(backup: Backup): boolean {

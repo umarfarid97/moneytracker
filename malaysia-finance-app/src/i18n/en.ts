@@ -6,7 +6,6 @@ import { loansBillers } from './loansBillers';
 import { lockRemindersEn } from './lockReminders';
 import { addFlowEn } from './addFlow';
 import { billDatesEn } from './billDates';
-import { statementImport } from './statementImport';
 import { reportsEn } from './reports';
 
 /** All user-facing strings live here and ms.ts holds the Bahasa Malaysia version of every key. */
@@ -363,22 +362,6 @@ export const en = {
   'backup.problem.signIn': 'Your Duit cloud sign-in has expired. Open Duit cloud to sign in again.',
   'backup.problem.tooNew': 'Your cloud data was saved by a newer version of Duit. Update the app on this device to keep syncing.',
   'backup.problem.offline': 'No internet connection. Duit will sync when you are back online.',
-  'backup.problem.demo': 'Sync is paused while demo data is loaded, so made-up numbers never reach your cloud copy. Clear the demo data in More > Demo data to continue.',
-  'backup.demo': 'Demo data is loaded. Cloud sync is paused and a backup file will not include it.',
-  'demo.title': 'Demo data',
-  'demo.banner': 'Demo data loaded. Tap to manage.',
-  'demo.intro': 'Fill Duit with made-up data for a salaried person in Kuala Lumpur (salary, spending, bills, loans, budgets, savings, EPF, zakat, tax reliefs, split bills and recurring income) so you can try every feature.',
-  'demo.safe': 'Everything added is tagged. Clearing removes only the demo data and never your own. Your profile is only filled in if it is still empty, and put back when you clear.',
-  'demo.load': 'Load demo data',
-  'demo.clear': 'Clear demo data',
-  'demo.loadTitle': 'Load demo data?',
-  'demo.loadMessage': 'Made-up spending, bills, savings and more will be added next to your own data. You can clear it any time. Cloud sync pauses until you do.',
-  'demo.clearTitle': 'Clear demo data?',
-  'demo.clearMessage': 'This removes the demo data, plus anything you added inside demo bills, projects or recurring income. Your own data stays.',
-  'demo.loaded': 'Demo data loaded.',
-  'demo.cleared': 'Demo data cleared.',
-  'demo.failed': 'That did not work. Nothing was changed.',
-  'demo.syncPaused': 'Cloud sync is paused while demo data is loaded.',
   'backup.problem.photosFull': 'Your cloud storage for receipt photos is full, so some photos stay on this device only. Your other data is synced.',
   'backup.problem.failed': 'Sync did not finish. Duit will try again soon.',
   'backup.file': 'Backup file',
@@ -553,7 +536,6 @@ export const en = {
   'settings.clearDataSuccess': 'Your data has been cleared.',
   'settings.clearDataError': 'Duit could not finish clearing your data.',
   'settings.spendingStart': 'Spending month starts on',
-  'more.demo': 'Demo data',
   'more.language': 'Language',
 
   'more.owed': 'Buku 555',
@@ -727,7 +709,6 @@ export const en = {
   ...lockRemindersEn,
   ...billDatesEn,
   ...addFlowEn,
-  ...statementImport,
   ...reportsEn,
   ...homeLayoutEn,
   ...cleanupEn,

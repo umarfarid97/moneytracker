@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { DemoBanner } from '@/features/demo/DemoBanner';
 import { t } from '@/i18n/t';
 import type { StringKey } from '@/i18n/en';
 import { AppText } from '@/ui/AppText';
@@ -11,7 +10,7 @@ import { Screen } from '@/ui/Screen';
 import { marineGradient } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
-type Path = '/wealth' | '/tax' | '/profile' | '/budget' | '/loan-calculator' | '/reports' | '/import-statement' | '/categories' | '/payment-methods' | '/owed' | '/settings' | '/demo';
+type Path = '/wealth' | '/tax' | '/profile' | '/budget' | '/loan-calculator' | '/reports' | '/categories' | '/payment-methods' | '/owed' | '/settings';
 type Item = { label: StringKey; path: Path; icon: keyof typeof Ionicons.glyphMap; color: string };
 
 const SECTIONS: { title: StringKey; items: Item[] }[] = [
@@ -42,8 +41,6 @@ const SECTIONS: { title: StringKey; items: Item[] }[] = [
     items: [
       { label: 'more.categories', path: '/categories', icon: 'pricetags', color: '#ea580c' },
       { label: 'more.methods', path: '/payment-methods', icon: 'card', color: '#0284c7' },
-      { label: 'more.import', path: '/import-statement', icon: 'download', color: marineGradient[0] },
-      { label: 'more.demo', path: '/demo', icon: 'flask', color: '#7c3aed' },
       { label: 'more.settings', path: '/settings', icon: 'settings', color: '#64748b' },
     ],
   },
@@ -54,7 +51,6 @@ export default function More() {
   return (
     <Screen fab>
       <AppText variant="title">{t('tab.more')}</AppText>
-      <DemoBanner />
       {/* Grouped lists, like iOS Settings: coloured icons with hairlines between rows. */}
       {SECTIONS.map((section) => (
         <View key={section.title} style={{ gap: 8 }}>
