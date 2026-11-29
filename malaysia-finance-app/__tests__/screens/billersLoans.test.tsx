@@ -33,7 +33,7 @@ describe('biller presets', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('TNB electricity');
     expect(screen.getByLabelText('Estimated amount')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '150');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '28');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('TNB electricity')).toBeTruthy());
     expect(await rows(db)).toEqual([
@@ -47,7 +47,7 @@ describe('biller presets', () => {
     await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Subscription Netflix' }));
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
     expect(await rows(db)).toEqual([
@@ -128,7 +128,7 @@ describe('loans', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'PTPTN' }));
     expect(screen.getByLabelText('Name').props.value).toBe('PTPTN');
     await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '200');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '28');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
     await fireEvent.changeText(screen.getByLabelText('Still owed'), '10000');
     await fireEvent.changeText(screen.getByLabelText('Amount borrowed'), '20000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
@@ -219,7 +219,7 @@ describe('loans', () => {
     await openAdd(db, 'Loan / Instalment');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Car');
     await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '800');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '1');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '1');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Car')).toBeTruthy());
     expect(screen.queryByTestId('loan-line')).toBeNull();

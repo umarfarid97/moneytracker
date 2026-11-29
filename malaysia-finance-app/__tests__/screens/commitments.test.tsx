@@ -86,7 +86,7 @@ describe('Commitments screen', () => {
     expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
     expect(screen.getByText('Due 12 Nov')).toBeTruthy();
@@ -105,10 +105,10 @@ describe('Commitments screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
     for (const bad of ['0', '32', 'x', '']) {
-      await fireEvent.changeText(screen.getByLabelText('Day of month'), bad);
+      await fireEvent.changeText(screen.getByLabelText('Due date'), bad);
       expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
     }
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '31');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '31');
     expect(screen.getByRole('button', { name: /^Save/ })).toBeEnabled();
     await fireEvent.changeText(screen.getByLabelText('Name'), '   ');
     expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
@@ -156,7 +156,7 @@ describe('RemindersSync', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
-    await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
+    await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(scheduleReminders.mock.calls.length).toBeGreaterThan(calls));
     const last = scheduleReminders.mock.calls[scheduleReminders.mock.calls.length - 1][0];

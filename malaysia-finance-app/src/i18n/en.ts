@@ -100,7 +100,7 @@ export const en = {
   'commitments.add': 'Add commitment',
   'commitments.edit': 'Edit commitment',
   'commitments.name': 'Name',
-  'commitments.day': 'Day of month',
+  'commitments.day': 'Due date',
   'commitments.paused': 'Paused',
   'commitments.overdue': '{days} days overdue',
   'commitments.overdue1': '1 day overdue',

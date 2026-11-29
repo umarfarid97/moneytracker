@@ -100,7 +100,7 @@ export const ms: Record<StringKey, string> = {
   'commitments.add': 'Tambah komitmen',
   'commitments.edit': 'Sunting komitmen',
   'commitments.name': 'Nama',
-  'commitments.day': 'Hari dalam bulan',
+  'commitments.day': 'Tarikh akhir bayaran',
   'commitments.paused': 'Dijeda',
   'commitments.overdue': 'Lewat {days} hari',
   'commitments.overdue1': 'Lewat 1 hari',
