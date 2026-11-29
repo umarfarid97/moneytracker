@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
@@ -36,7 +37,7 @@ import { IconBadge } from '@/ui/IconBadge';
 import { Screen } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { SwipeRow } from '@/ui/SwipeRow';
-import { categoryLook, cardChrome, cardRadius, categoryTint, controlHeight, elevation, fontFamily, radius, space, statusStyle } from '@/ui/theme';
+import { categoryLook, cardRadius, categoryTint, controlHeight, elevation, fontFamily, marineGradient, radius, space, statusStyle } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 type Item =
@@ -190,7 +191,6 @@ export default function Spending() {
   const { data: categories } = useCategories();
   const { data: methods } = usePaymentMethods();
 
-  const tileInk = c.tilePalette ? c.tileInk : c.onAccent;
   const filterCount = activeFilterCount(filters);
   const inMonth = useMemo(() => expenses.filter((e) => periodKey(e.date, startDay) === month), [expenses, month, startDay]);
   const visible = useMemo(
@@ -290,26 +290,25 @@ export default function Spending() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 8 }}>
-            <View
+            <LinearGradient
               testID="month-tile"
-              style={[
-                // A coloured tile in the theme's own palette; Classic falls back to its accent.
-                { backgroundColor: c.tilePalette?.[0] ?? c.accent, borderRadius: cardRadius(), paddingHorizontal: 22, paddingVertical: 18 },
-                cardChrome(c, scheme),
-              ]}
+              colors={marineGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ borderRadius: cardRadius(), paddingHorizontal: 14, paddingVertical: 8 }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('spending.prevMonth')}
-                  hitSlop={12}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                   onPress={() => setMonth((m) => shiftMonth(m, -1))}
                 >
-                  <Ionicons name="chevron-back" size={24} color={tileInk} />
+                  <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
                 </Pressable>
-                <View style={{ alignItems: 'center', gap: 2 }}>
-                  <AppText variant="section" color={tileInk}>{monthLabel(namedMonth(month, startDay))}</AppText>
-                  <AppText testID="month-range" variant="bodyStrong" color={tileInk} style={{ opacity: 0.75 }}>
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', columnGap: 12, rowGap: 2 }}>
+                  <AppText variant="section" color="#FFFFFF">{monthLabel(namedMonth(month, startDay))}</AppText>
+                  <AppText testID="month-range" variant="smallStrong" color="#D5E6F3">
                     {rangeLabel(month, startDay)}
                   </AppText>
                 </View>
@@ -318,14 +317,13 @@ export default function Spending() {
                   accessibilityLabel={t('spending.nextMonth')}
                   accessibilityState={{ disabled: month >= thisMonth }}
                   disabled={month >= thisMonth}
-                  hitSlop={12}
                   onPress={() => setMonth((m) => shiftMonth(m, 1))}
-                  style={{ opacity: month >= thisMonth ? 0.3 : 1 }}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= thisMonth ? 0.3 : 1 }}
                 >
-                  <Ionicons name="chevron-forward" size={24} color={tileInk} />
+                  <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
                 </Pressable>
               </View>
-            </View>
+            </LinearGradient>
 
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <View

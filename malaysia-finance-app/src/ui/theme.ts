@@ -20,6 +20,8 @@ export type { Palette, Scheme, ThemeName } from './themeDefs';
 /** The Classic palettes: what the app has always looked like. Other themes live in THEMES. */
 export const palette = THEMES.classic.palette;
 
+export const marineGradient = ['#173F60', '#081C33'] as const;
+
 let activeName: ThemeName = 'classic';
 
 /** The theme currently applied (see applyTheme). */

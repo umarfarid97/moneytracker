@@ -25,13 +25,12 @@ import { Button } from '@/ui/Button';
 import { GET_STARTED_MAX_SPENDINGS, GetStarted } from '@/features/onboarding/GetStarted';
 import { HeroCard } from '@/ui/HeroCard';
 import { Screen } from '@/ui/Screen';
-import { radius } from '@/ui/theme';
+import { marineGradient, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { loadHideBalance, saveHideBalance } from '@/ui/appearanceStorage';
 import { Tile } from '@/ui/Tile';
 import { TileGrid } from '@/ui/TileGrid';
 
-const balanceGradient = ['#173F60', '#081C33'] as const;
 const balanceInk = '#FFFFFF';
 const balanceSoft = '#D5E6F3';
 const balanceChip = 'rgba(255,255,255,0.17)';
@@ -198,7 +197,7 @@ export default function Home() {
     if (w.id === 'balance' && cards[i - 1]?.id === 'today') return; // drawn inside the Today card
     if (w.id === 'today') {
       nodes.push(
-        <HeroCard key="today" gradient={joined ? balanceGradient : undefined} style={{ gap: 6 }}>
+        <HeroCard key="today" gradient={joined ? marineGradient : undefined} style={{ gap: 6 }}>
           {todaySection}
           {joined ? (
             <>
@@ -209,7 +208,7 @@ export default function Home() {
         </HeroCard>,
       );
     } else if (w.id === 'balance') {
-      nodes.push(<HeroCard key="balance" gradient={balanceGradient} style={{ gap: 6 }}>{balanceSection}</HeroCard>);
+      nodes.push(<HeroCard key="balance" gradient={marineGradient} style={{ gap: 6 }}>{balanceSection}</HeroCard>);
     } else if (w.id === 'getStarted') {
       nodes.push(<Fragment key="getStarted">{getStarted}</Fragment>);
     } else if (w.id === 'categories') {
