@@ -21,6 +21,7 @@ type Props = {
   compact?: boolean;
   /** A bigger field for wide screens, where the amount leads the form. */
   large?: boolean;
+  highlighted?: boolean;
   /** Greyed hint in the empty field; defaults to the standard 0.00 hint. */
   placeholder?: string;
   /** Marks the label with a red asterisk. */
@@ -30,7 +31,7 @@ type Props = {
   sideBySide?: boolean;
 };
 
-export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, placeholder, required = false, plain = false, sideBySide = false }: Props) {
+export function AmountInput({ label, value, onChange, autoFocus, impliedCents = false, compact = false, large = false, highlighted = false, placeholder, required = false, plain = false, sideBySide = false }: Props) {
   const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const invalid = value.trim() !== '' && parseRM(value) === null;
@@ -55,20 +56,20 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
               minWidth: 0,
               height: sideBySide ? 46 : plain ? 50 : large ? 88 : compact ? 56 : 64,
               borderRadius: plain ? radius.control : radius.control + 2,
-              backgroundColor: c.surface,
+              backgroundColor: highlighted ? c.accentSoft : c.surface,
               borderWidth: sideBySide ? 0 : plain ? 1 : 1.5,
-              borderColor: invalid ? c.negative : focused ? c.accent : plain ? c.control : c.border,
+              borderColor: invalid ? c.negative : focused ? c.accent : highlighted ? c.accentSoft : plain ? c.control : c.border,
               flexDirection: 'row',
               alignItems: 'center',
               paddingHorizontal: sideBySide ? 0 : 16,
               gap: 10,
             },
-            plain ? null : elevation(scheme),
+            plain || highlighted ? null : elevation(scheme),
           ]}
         >
           {sideBySide ? null : (
-            <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <AppText variant="smallStrong" color={c.accentInk}>RM</AppText>
+            <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: highlighted ? 0 : 8, paddingVertical: 3 }}>
+              <AppText variant={highlighted ? 'bodyStrong' : 'smallStrong'} color={c.accentInk}>RM</AppText>
             </View>
           )}
           <TextInput
@@ -89,7 +90,7 @@ export function AmountInput({ label, value, onChange, autoFocus, impliedCents = 
             keyboardType={impliedCents ? 'number-pad' : 'decimal-pad'}
             inputMode={impliedCents ? 'numeric' : 'decimal'}
             placeholder={placeholder ?? t('amount.placeholder')}
-            placeholderTextColor={plain ? c.muted : c.control}
+            placeholderTextColor={plain || highlighted ? c.muted : c.control}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             style={[{ flex: 1, minWidth: 0, textAlign: sideBySide ? 'right' : undefined, color: c.text, fontFamily: plain ? fontFamily.medium : fontFamily.bold, fontSize: plain ? 16 : large ? 40 : compact ? 26 : 28, fontVariant: ['tabular-nums'] }, NO_WEB_OUTLINE]}

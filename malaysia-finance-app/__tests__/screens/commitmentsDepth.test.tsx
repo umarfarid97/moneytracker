@@ -238,7 +238,12 @@ describe('Bills: sheet fields', () => {
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill category Kesihatan' }));
+    expect(screen.queryByRole('button', { name: 'Start date' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start date' }));
+    await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 10, 1));
+    await fireEvent.press(screen.getByRole('button', { name: 'End date' }));
+    await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 11, 31));
     await fireEvent.press(screen.getByRole('button', { name: 'Paid with' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill method Credit card' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tax relief' }));
@@ -247,8 +252,9 @@ describe('Bills: sheet fields', () => {
     await fireEvent(screen.getByLabelText('Record automatically on the due date'), 'valueChange', true);
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Insurance')).toBeTruthy());
-    expect(await db.get('SELECT category_id, payment_method_id, relief_id, auto_record, start_date FROM commitments')).toEqual({
+    expect(await db.get('SELECT category_id, payment_method_id, relief_id, auto_record, start_date, starts_on, ends_on FROM commitments')).toEqual({
       category_id: 6, payment_method_id: 3, relief_id: 'life-insurance', auto_record: 1, start_date: '2026-10-24',
+      starts_on: '2026-11-01', ends_on: '2026-12-31',
     });
   });
 

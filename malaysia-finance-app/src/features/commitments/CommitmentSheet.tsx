@@ -57,8 +57,8 @@ const FLOW_ICON: Record<Flow, keyof typeof Ionicons.glyphMap> = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const { c } = useTheme();
   return (
-    <View style={{ gap: 14, padding: 14, borderRadius: radius.control, borderWidth: 1, borderColor: c.control, backgroundColor: c.surface }}>
-      <AppText variant="bodyStrong">{title}</AppText>
+    <View style={{ gap: 12, padding: 16, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+      <AppText variant="eyebrow" tone="muted">{title}</AppText>
       {children}
     </View>
   );
@@ -84,8 +84,8 @@ function TintDisc({ icon, tone, size = 48 }: { icon: keyof typeof Ionicons.glyph
   );
 }
 
-function SelectRow({ label, value, leading, open, onPress }: {
-  label: string; value: string; leading?: ReactNode; open?: boolean; onPress?: () => void;
+function SelectRow({ label, value, leading, open, onPress, grouped = false }: {
+  label: string; value: string; leading?: ReactNode; open?: boolean; onPress?: () => void; grouped?: boolean;
 }) {
   const { c } = useTheme();
   const content = (
@@ -98,7 +98,7 @@ function SelectRow({ label, value, leading, open, onPress }: {
       </View>
     </>
   );
-  const style = formRow(c.control);
+  const style = [formRow(c.control), grouped ? { borderWidth: 0, paddingHorizontal: 0 } : null];
   return onPress ? (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: value }}
       accessibilityState={{ expanded: open }} onPress={onPress} style={style}>
@@ -107,10 +107,10 @@ function SelectRow({ label, value, leading, open, onPress }: {
   ) : <View style={style}>{content}</View>;
 }
 
-function FieldRow({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
+function FieldRow({ label, required, children, grouped = false }: { label: string; required?: boolean; children: ReactNode; grouped?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={formRow(c.control)}>
+    <View style={[formRow(c.control), grouped ? { borderWidth: 0, paddingHorizontal: 0 } : null]}>
       <View style={{ flex: 2 }}><Label text={label} required={required} /></View>
       <View style={{ flex: 3, minWidth: 0 }}>{children}</View>
     </View>
@@ -223,7 +223,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   } as const;
 
   const nameField = (
-    <FieldRow label={t('commitments.name')} required>
+    <FieldRow label={t('commitments.name')} required grouped>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <TextInput accessibilityLabel={t('commitments.name')} value={name} onChangeText={setName}
           placeholder={t('addflow.namePlaceholder')} placeholderTextColor={c.muted} style={[field, { flex: 1, minWidth: 0 }]} />
@@ -237,19 +237,26 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       </View>
     </FieldRow>
   );
-  const billDayField = (
-    <FieldRow label={`${t('addflow.billDay')} (${t('bill.optional')})`}>
-      <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
-        onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
-        keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={field} />
-    </FieldRow>
-  );
-  const dayField = (
-    <FieldRow label={t('addflow.dueDay')} required>
-      <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
-        onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
-        keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={field} />
-    </FieldRow>
+  const dayInput = { ...field, textAlign: 'left', borderWidth: 1, borderColor: c.control, borderRadius: radius.control, paddingHorizontal: 12 } as const;
+  const monthlyDays = (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' }}>
+          <Label text={`${t('addflow.billDayShort')} (${t('bill.optional')})`} />
+          <TextInput accessibilityLabel={t('addflow.billDay')} value={billDayText}
+            onChangeText={(text) => setBillDayText(sanitizeNumber(text, 0))}
+            keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 6, justifyContent: 'space-between' }}>
+          <Label text={t('addflow.dueDayShort')} required />
+          <TextInput accessibilityLabel={t('commitments.day')} value={dayText}
+            onChangeText={(text) => setDayText(sanitizeNumber(text, 0))}
+            keyboardType="number-pad" maxLength={2} placeholder={t('addflow.selectDay')} placeholderTextColor={c.muted} style={dayInput} />
+        </View>
+      </View>
+      <AppText variant="small" tone="muted">{t('addflow.repeatsMonthly')}</AppText>
+      {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
+    </>
   );
   const selectedCategory = categories.find((cat) => cat.id === categoryId);
   const selectedMethod = methods.find((method) => method.id === methodId);
@@ -261,7 +268,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     <MethodBadge name={method.name} kind={method.kind} size={20} color={c.text} />
   );
   const categoryBlock = (
-    <SelectRow label={t('addflow.category')} value={selectedCategory?.name ?? '-'}
+    <SelectRow grouped label={t('addflow.category')} value={selectedCategory?.name ?? '-'}
       leading={selectedCategory ? categoryIcon(selectedCategory) : null}
       open={picker === 'category'} onPress={() => setPicker('category')} />
   );
@@ -291,7 +298,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     <View style={{ gap: 14 }}>
       {dateRow(t('bill.startDate'), hasStart, setHasStart, startsOn, setStartsOn)}
       {dateRow(t('bill.endDate'), hasEnd, setHasEnd, endsOn, setEndsOn)}
-      {hasStart && hasEnd && !datesOk ? <AppText variant="small" tone="negative">{t('bill.endBeforeStart')}</AppText> : null}
       <AppText variant="small" tone="muted">{t('bill.datesHint')}</AppText>
     </View>
   );
@@ -308,7 +314,6 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   );
 
   const flow: Flow = isLoan ? 'loan' : kind === 'subscription' ? 'other' : 'bill';
-  const flowTone = flow === 'bill' ? c.accent : flow === 'loan' ? c.positive : c.negative;
   const choosing = step === 'choose';
   const chooseFlow = (f: Flow) => {
     if (FLOW_KIND[f] !== kind) setName('');
@@ -322,6 +327,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       <SelectRow label={t('addflow.more')} value="" open={moreOpen} onPress={() => setMoreOpen((open) => !open)} />
       {moreOpen ? (
         <Reveal style={{ gap: 8 }}>
+          {datesBlock}
           {methodBlock}
           {reliefBlock}
           {autoRow}
@@ -416,14 +422,24 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
     );
   };
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <TintDisc icon={FLOW_ICON[flow]} tone={flowTone} size={56} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="section">{t(`addflow.${flow}.title`)}</AppText>
-        <AppText variant="small" tone="muted">{t(`addflow.${flow}.sub`)}</AppText>
+  const divider = <View style={{ height: 1, backgroundColor: c.border }} />;
+  const details = (
+    <Section title={t('addflow.details')}>
+      <View>
+        {nameField}
+        {divider}
+        {categoryBlock}
+        {!isLoan ? (
+          <>
+            {divider}
+            <SelectRow grouped label={t('addflow.amountType')} value={t(variable ? 'commitments.type.variable' : 'commitments.type.fixed')}
+              open={picker === 'amountType'} onPress={() => setPicker('amountType')} />
+          </>
+        ) : null}
       </View>
-    </View>
+      <AmountInput large highlighted required label={t(isLoan ? 'loans.payment' : variable ? 'commitments.estimate' : 'common.amount')}
+        value={amountText} onChange={(text) => setAmountText(text)} />
+    </Section>
   );
 
   const chooser = (
@@ -467,7 +483,10 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
       {!billDayValid ? (
         <AppText variant="small" tone="negative">{t('addflow.billDayInvalid')}</AppText>
       ) : null}
-      {!valid && billDayValid && loanValid ? (
+      {!datesOk ? (
+        <AppText variant="small" tone="negative">{t('bill.endBeforeStart')}</AppText>
+      ) : null}
+      {!valid && billDayValid && loanValid && datesOk ? (
         <AppText variant="small" tone="muted">
           {name.trim() === '' ? t('commitments.need.name') : amount === null || amount <= 0 ? t('commitments.need.amount') : t('commitments.need.day')}
         </AppText>
@@ -504,16 +523,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         footer={footer}
       >
         {choosing ? chooser : (
-          <View style={{ gap: 18, padding: 16, borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-            {header}
+          <View style={{ gap: 14 }}>
+            {details}
             {isLoan ? (
               <>
-                <Section title={t('loans.sec.about')}>
-                  {nameField}
-                  {categoryBlock}
-                </Section>
                 <Section title={t('loans.sec.amounts')}>
-                  <AmountInput plain sideBySide required label={t('loans.payment')} value={amountText} onChange={(text) => setAmountText(text)} />
                   <AmountInput plain sideBySide label={t('loans.balance')} value={balanceText} onChange={(text) => setBalanceText(text)} />
                   <AmountInput plain sideBySide label={t('loans.original')} value={originalText} onChange={(text) => setOriginalText(text)} />
                   <FieldRow label={t('loans.rate')}>
@@ -529,9 +543,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                   </FieldRow>
                 </Section>
                 <Section title={t('loans.sec.schedule')}>
-                  {billDayField}
-                  {dayField}
-                  {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
+                  {monthlyDays}
                   <View style={{ gap: 8 }}>
                     <SelectRow label={t('loans.schedule')} value={t(`loans.schedule.${schedule}`)}
                       open={picker === 'schedule'} onPress={() => setPicker('schedule')} />
@@ -564,24 +576,13 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
                     ) : null}
                   </View>
                 </Section>
-                {datesBlock}
-                {moreOptions}
               </>
             ) : (
-              <>
-                {nameField}
-                {categoryBlock}
-                <SelectRow label={t('addflow.amountType')} value={t(variable ? 'commitments.type.variable' : 'commitments.type.fixed')}
-                  open={picker === 'amountType'} onPress={() => setPicker('amountType')} />
-                <AmountInput plain sideBySide required label={t(variable ? 'commitments.estimate' : 'common.amount')} value={amountText} onChange={(text) => setAmountText(text)} />
-                {billDayField}
-                {dayField}
-                {billDay !== null && billDay > day ? <AppText variant="small" tone="muted">{t('addflow.billDayHint')}</AppText> : null}
-                <SelectRow label={t('addflow.repeat')} value={t('addflow.monthly')} />
-                {datesBlock}
-                {moreOptions}
-              </>
+              <Section title={t('loans.sec.schedule')}>
+                {monthlyDays}
+              </Section>
             )}
+            {moreOptions}
             {existing ? (
               <FieldRow label={t('commitments.active')}>
                 <View style={{ alignItems: 'flex-end' }}>
