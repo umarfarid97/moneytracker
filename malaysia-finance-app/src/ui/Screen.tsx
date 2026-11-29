@@ -5,11 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { space } from './theme';
 import { useTheme } from './useTheme';
 import { Wallpaper } from './Wallpaper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenEntry } from './ScreenEntry';
 
 type Props = {
-  backgroundGradient?: readonly [string, string];
   children: ReactNode;
   /**
    * Scrolls the content. Pass false when the content is its own list: the list then runs to the bottom edge
@@ -25,7 +23,7 @@ type Props = {
 };
 
 /** Page frame: plain ground colour, safe area, 20px padding, 16px between blocks. */
-export function Screen({ children, scroll = true, fab = false, compact = false, footer, backgroundGradient }: Props) {
+export function Screen({ children, scroll = true, fab = false, compact = false, footer }: Props) {
   const { c } = useTheme();
   const { enabled, locked } = useAppLock();
   const [appState, setAppState] = useState(AppState.currentState);
@@ -51,9 +49,6 @@ export function Screen({ children, scroll = true, fab = false, compact = false, 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.ground }}>
       <Wallpaper />
-      {backgroundGradient ? (
-        <LinearGradient colors={backgroundGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      ) : null}
       <View
         style={[{ flex: 1 }, covered && { opacity: 0 }]}
         accessibilityElementsHidden={covered}

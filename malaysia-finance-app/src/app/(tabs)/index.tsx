@@ -62,7 +62,7 @@ export default function Home() {
   const money = (cents: number) => (hidden ? 'RM ••••' : formatRM(cents));
   const categoryById = useMemo(() => new Map(categories.map((cat) => [cat.id, cat])), [categories]);
 
-  const { c, scheme } = useTheme();
+  const { c } = useTheme();
   const visibleTiles = useMemo(() => {
     const tileById = new Map(home.tiles.map((tile) => [tile.categoryId, tile]));
     return resolveCategories(homeLayout, categories)
@@ -219,7 +219,7 @@ export default function Home() {
   });
 
   return (
-    <Screen fab backgroundGradient={scheme === 'light' ? ['#D8E5EE', '#FFFFFF'] : undefined}>
+    <Screen fab>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <AppText variant="title">{shortDate(today)}</AppText>
         <Pressable
