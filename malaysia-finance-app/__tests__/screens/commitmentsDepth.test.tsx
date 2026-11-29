@@ -249,7 +249,7 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tax relief' }));
     await fireEvent.changeText(screen.getByLabelText('Search reliefs'), 'life insurance');
     await fireEvent.press(screen.getByText('Life insurance / family takaful / extra voluntary EPF'));
-    await fireEvent(screen.getByLabelText('Record automatically on the due date'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Record for me'), 'valueChange', true);
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Insurance')).toBeTruthy());
     expect(await db.get('SELECT category_id, payment_method_id, relief_id, auto_record, start_date, starts_on, ends_on FROM commitments')).toEqual({
@@ -270,7 +270,7 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
     expect(screen.getByRole('button', { name: 'Paid with' }).props.accessibilityValue).toEqual({ text: 'Credit card' });
     expect(screen.getAllByText('Life insurance / family takaful / extra voluntary EPF').length).toBeGreaterThan(0);
-    expect(screen.getByLabelText('Record automatically on the due date').props.value).toBe(true);
+    expect(screen.getByLabelText('Record for me').props.value).toBe(true);
   });
 });
 
@@ -324,7 +324,7 @@ describe('Bills: editing cannot invent payments (review findings)', () => {
     const db = await freshDb();
     await bill(db, { name: 'Astro', amount: 8900, day: 5, start: '2026-01-02', auto: 0 });
     await editAndWatch(db, async () => {
-      await fireEvent(screen.getByLabelText('Record automatically on the due date'), 'valueChange', true);
+      await fireEvent(screen.getByLabelText('Record for me'), 'valueChange', true);
     });
     expect(await billSpending(db)).toEqual([]);
   });
@@ -352,9 +352,9 @@ describe('Bills: fixed or changes monthly', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Amount type' }));
     expect(screen.getByRole('button', { name: 'Fixed amount' })).toBeSelected();
-    expect(screen.getByLabelText('Record automatically on the due date')).toBeTruthy();
+    expect(screen.getByLabelText('Record for me')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Changes monthly' }));
-    expect(screen.queryByLabelText('Record automatically on the due date')).toBeNull();
+    expect(screen.queryByLabelText('Record for me')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'TNB');
     await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '150');
     await fireEvent.changeText(screen.getByLabelText('Day of month'), '28');
