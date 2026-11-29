@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Platform, TextInput, View, type TextStyle } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
-import { FREQUENCIES, isoWeekday } from '@/domain/commitments';
+import { FREQUENCIES, isoWeekday, previousScheduledDue } from '@/domain/commitments';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
 import { BNPL_PROVIDERS, instalmentNumber, LOAN_TYPES, startFromCycle } from '@/domain/loanTracker';
 import { daysInMonth, isValidDate, monthKey } from '@/domain/dates';
@@ -548,14 +548,18 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         disabled={!valid || busy}
         onPress={() =>
           run(async () => {
+            const schedule = {
+              ...recurrence, startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
+            };
+            const dueThisMonth = !existing && monthly ? previousScheduledDue(schedule, today) : null;
+            const trackingStart = dueThisMonth && monthKey(dueThisMonth) === monthKey(today) ? dueThisMonth : today;
             const savedCategoryId = missingDefault
               ? (await addCategory({ name: defaultCategory.name, icon: defaultCategory.icon })).id
               : categoryId;
             return onSave({
-              name: name.trim(), amount: amount ?? 0, ...recurrence, billDayOfMonth: billDay, billLeadDays, kind, active,
+              name: name.trim(), amount: amount ?? 0, ...schedule, billDayOfMonth: billDay, billLeadDays, kind, active,
               categoryId: savedCategoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
-              startDate: existing ? existing.startDate : monthly ? `${monthKey(today)}-01` : today,
-              startsOn: hasStart ? startsOn : null, endsOn: hasEnd ? endsOn : null,
+              startDate: existing?.startDate ?? trackingStart,
               ...loanFields(),
             });
           })
