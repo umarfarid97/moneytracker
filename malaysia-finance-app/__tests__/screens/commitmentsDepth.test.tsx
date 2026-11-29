@@ -57,6 +57,20 @@ describe('Bills: status', () => {
   });
 });
 
+test('the bill popup shows paid and missed cycles by due date', async () => {
+  const db = await freshDb();
+  await bill(db, { name: 'Internet', amount: 6000, day: 5, start: '2026-08-01' });
+  await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (5800, 3, '2026-09-06', 'Internet', 1, '2026-09-05')");
+  await renderWithData(db, <Commitments />);
+  await fireEvent.press(await screen.findByText('Internet'));
+  expect(screen.getByText('Payment history')).toBeTruthy();
+  expect(screen.getByText('Due 5 Sep 2026')).toBeTruthy();
+  expect(screen.getByText('Paid on 6 Sep 2026')).toBeTruthy();
+  expect(screen.getByText('Due 5 Oct 2026')).toBeTruthy();
+  expect(screen.getAllByText('Missed')).toHaveLength(2);
+  expect(screen.queryByText('Due 5 Nov 2026')).toBeNull();
+});
+
 describe('Bills: mark paid', () => {
   test('records the spending with the bill defaults and the amount you confirm, once', async () => {
     const db = await freshDb();

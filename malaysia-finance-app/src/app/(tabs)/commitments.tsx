@@ -12,6 +12,7 @@ import {
 } from '@/domain/loanTracker';
 import { formatRM } from '@/domain/money';
 import type { Commitment, CommitmentKind } from '@/domain/types';
+import { BillPaymentHistory } from '@/features/commitments/BillPaymentHistory';
 import { CommitmentSheet } from '@/features/commitments/CommitmentSheet';
 import { MarkPaidSheet } from '@/features/commitments/MarkPaidSheet';
 import { useData } from '@/hooks/DataProvider';
@@ -337,6 +338,7 @@ export default function Commitments() {
                 openSheet(selected.item);
               }}
             />
+            <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false} />
           </View>
         </Sheet>
       ) : null}
