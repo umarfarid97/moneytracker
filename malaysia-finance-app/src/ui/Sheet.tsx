@@ -159,9 +159,11 @@ export function Sheet({ visible, title, onClose, children, footer, tall = false,
                 <AppText variant="section" style={headerAction ? { flex: 1, textAlign: 'center', marginHorizontal: 8 } : undefined}>{title}</AppText>
                 <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={requestClose} hitSlop={12}
                   style={headerAction ? { width: 56, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' } : undefined}>
-                  <AppText variant="bodyStrong" tone="muted">
-                    {t('common.close')}
-                  </AppText>
+                  {headerAction ? (
+                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="close" size={22} color={c.accentInk} />
+                    </View>
+                  ) : <AppText variant="bodyStrong" tone="muted">{t('common.close')}</AppText>}
                 </Pressable>
               </View>
             </View>

@@ -71,6 +71,7 @@ test('the bill popup shows paid and missed cycles by due date', async () => {
   expect(screen.getByRole('button', { name: 'Record payment for 5 Nov 2026' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Record payment for 5 Oct 2026' })).toBeEnabled();
   expect(screen.queryByText('Due 5 Dec 2026')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Payment options for 5 Sep 2026' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Delete payment' }));
   await waitFor(() => expect(screen.queryByText('Paid on 6 Sep 2026')).toBeNull());
   expect(await db.all('SELECT id FROM expenses')).toEqual([]);
@@ -136,7 +137,7 @@ describe('Bills: mark paid', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Late bill')).toBeTruthy());
     await fireEvent.press(screen.getByText('Late bill'));
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 20 Oct 2026' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(async () => expect((await billSpending(db)).length).toBe(1));
     const [row] = await billSpending(db);

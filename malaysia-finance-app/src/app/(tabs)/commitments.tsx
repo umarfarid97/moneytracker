@@ -363,7 +363,7 @@ export default function Commitments() {
         )}>
           <View style={{ gap: 8 }}>
             <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false}
-              preferredDue={selected.payableDate}
+              expectedAmount={selected.loan ? nextPayment(selected.item, selected.loan.balance) : billEstimate(selected.item, expenses)}
               onRecordPayment={(due) => {
                 closeActions();
                 openPay(selected.item, due);
