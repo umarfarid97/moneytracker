@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
 import { nextScheduledDue, previousScheduledDue, shiftDue } from '@/domain/commitments';
 import { addDays, longDate, monthKey, shiftMonth } from '@/domain/dates';
 import { formatRM } from '@/domain/money';
 import type { Commitment, Expense } from '@/domain/types';
 import { t } from '@/i18n/t';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
 import { useTheme } from '@/ui/useTheme';
 
 const PAGE_SIZE = 12;
@@ -60,31 +60,40 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, preferredDu
     return b >= today ? 1 : b.localeCompare(a);
   });
   return (
-    <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, marginTop: 8 }}>
+    <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 10 }}>
       <AppText variant="section">{t('bill.historyTitle')}</AppText>
       {ordered.length === 0 ? <AppText variant="small" tone="muted">{t('bill.historyEmpty')}</AppText> : null}
       {ordered.slice(0, limit).map(([due, payment]) => (
-        <View key={due} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 8 }}>
+        <View key={due} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 4 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="smallStrong">{t('commitments.dueOn', { date: longDate(due) })}</AppText>
-            {payment ? <AppText variant="small" tone="muted">{t('bill.historyPaidOn', { date: longDate(payment.date) })}</AppText> : null}
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: 2 }}>
-            {payment ? <AppText variant="smallStrong">{formatRM(payment.amount)}</AppText> : null}
-            <AppText variant="smallStrong" tone={payment ? 'positive' : due < today ? 'negative' : due === today ? 'warning' : 'muted'}>
-              {t(payment ? 'bill.historyPaid' : due < today ? 'bill.historyMissed' : due === today ? 'commitments.dueToday' : 'bill.historyUpcoming')}
+            <AppText variant="small" tone={payment ? 'positive' : due < today ? 'negative' : due === today ? 'warning' : 'muted'}>
+              {payment ? t('bill.historyPaidOn', { date: longDate(payment.date) })
+                : t(due < today ? 'bill.historyMissed' : due === today ? 'commitments.dueToday' : 'bill.historyUpcoming')}
             </AppText>
-            {payment ? <Button compact variant="secondary" title={t('bill.deletePayment')} onPress={() => onDeletePayment(payment)} /> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {payment ? <AppText variant="smallStrong">{formatRM(payment.amount)}</AppText> : null}
+            {payment ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('bill.deletePayment')} onPress={() => onDeletePayment(payment)}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="trash-outline" size={18} color={c.muted} />
+              </Pressable>
+            ) : null}
             {!payment && bill.active && !paidOff && due < cutoff ? (
-              <Button compact title={t('commitments.recordPayment')}
+              <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
                 accessibilityLabel={t('bill.recordCycle', { date: longDate(due) })}
-                onPress={() => onRecordPayment(due)} />
+                onPress={() => onRecordPayment(due)}>
+                <AppText variant="smallStrong" color={c.accent}>{t('commitments.recordPayment')}</AppText>
+              </Pressable>
             ) : null}
           </View>
         </View>
       ))}
       {ordered.length > limit ? (
-        <Button compact title={t('bill.historyMore')} variant="secondary" onPress={() => setLimit((value) => value + PAGE_SIZE)} />
+        <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => setLimit((value) => value + PAGE_SIZE)}>
+          <AppText variant="smallStrong" color={c.accent}>{t('bill.historyMore')}</AppText>
+        </Pressable>
       ) : null}
     </View>
   );

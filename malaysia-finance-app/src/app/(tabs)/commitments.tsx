@@ -350,14 +350,16 @@ export default function Commitments() {
       {selected ? (
         <Sheet visible title={selected.item.name} onClose={closeActions}>
           <View style={{ gap: 8 }}>
-            <Button
-              title={t('commitments.changeSettings')}
-              variant="secondary"
+            <PressableScale
+              accessibilityRole="button"
+              style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
               onPress={() => {
                 closeActions();
                 openSheet(selected.item);
               }}
-            />
+            >
+              <AppText variant="smallStrong" color={c.accent}>{t('commitments.changeSettings')}</AppText>
+            </PressableScale>
             <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false}
               preferredDue={selected.payableDate}
               onRecordPayment={(due) => {
