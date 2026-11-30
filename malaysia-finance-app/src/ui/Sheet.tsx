@@ -23,12 +23,14 @@ type Props = {
   leadingTitle?: boolean;
   /** Shows a back arrow on the left of a `tall` sheet. */
   onBack?: () => void;
+  /** Leading action in a bottom sheet with a centered title. */
+  headerAction?: ReactNode;
 };
 
 const DISMISS_DISTANCE = 120;
 
 /** Bottom sheet: slides up, closes by dragging down, the backdrop or the close button. */
-export function Sheet({ visible, title, onClose, children, footer, tall = false, leadingTitle = false, onBack }: Props) {
+export function Sheet({ visible, title, onClose, children, footer, tall = false, leadingTitle = false, onBack, headerAction }: Props) {
   const { c } = useTheme();
   const { height } = useWindowDimensions();
   const reduced = useMotion();
@@ -153,8 +155,10 @@ export function Sheet({ visible, title, onClose, children, footer, tall = false,
             <View style={{ gap: 16 }}>
               <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: c.control }} />
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <AppText variant="section">{title}</AppText>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={requestClose} hitSlop={12}>
+                {headerAction ? <View style={{ width: 56, alignItems: 'flex-start' }}>{headerAction}</View> : null}
+                <AppText variant="section" style={headerAction ? { flex: 1, textAlign: 'center', marginHorizontal: 8 } : undefined}>{title}</AppText>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={requestClose} hitSlop={12}
+                  style={headerAction ? { width: 56, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' } : undefined}>
                   <AppText variant="bodyStrong" tone="muted">
                     {t('common.close')}
                   </AppText>

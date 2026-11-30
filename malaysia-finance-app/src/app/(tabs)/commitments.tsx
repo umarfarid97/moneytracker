@@ -348,8 +348,7 @@ export default function Commitments() {
         </View>
       )}
       {selected ? (
-        <Sheet visible title={selected.item.name} onClose={closeActions}>
-          <View style={{ gap: 8 }}>
+        <Sheet visible title={selected.item.name} onClose={closeActions} headerAction={(
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel={t('commitments.changeSettings')}
@@ -361,6 +360,8 @@ export default function Commitments() {
             >
               <Ionicons name="settings-outline" size={22} color={c.accentInk} />
             </PressableScale>
+        )}>
+          <View style={{ gap: 8 }}>
             <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false}
               preferredDue={selected.payableDate}
               onRecordPayment={(due) => {
