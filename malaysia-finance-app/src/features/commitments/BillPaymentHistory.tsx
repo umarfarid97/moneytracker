@@ -81,10 +81,11 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, preferredDu
               </Pressable>
             ) : null}
             {!payment && bill.active && !paidOff && due < cutoff ? (
-              <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+              <Pressable accessibilityRole="button"
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.accent }}
                 accessibilityLabel={t('bill.recordCycle', { date: longDate(due) })}
                 onPress={() => onRecordPayment(due)}>
-                <AppText variant="smallStrong" color={c.accent}>{t('commitments.recordPayment')}</AppText>
+                <AppText variant="smallStrong" color={c.onAccent}>{t('commitments.recordPayment')}</AppText>
               </Pressable>
             ) : null}
           </View>
