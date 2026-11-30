@@ -158,7 +158,7 @@ describe('loans', () => {
     const db = await freshDb();
     await addPtptn(db);
     await fireEvent.press(screen.getByText('PTPTN'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
     expect(screen.getByLabelText('Amount').props.value).toBe('200.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 9,800.00 left · 49 payments left/));
@@ -174,12 +174,12 @@ describe('loans', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Atome')).toBeTruthy());
     await fireEvent.press(screen.getByText('Atome'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
     expect(screen.getByLabelText('Amount').props.value).toBe('40.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Paid off')).toBeTruthy());
     await fireEvent.press(screen.getByText('Atome'));
-    expect(screen.getByRole('button', { name: 'Record payment' })).toBeDisabled();
+    expect(screen.queryAllByRole('button', { name: /^Record payment for/ })).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Change settings' })).toBeEnabled();
     expect(screen.queryByTestId('loans-owed')).toBeNull();
     expect(screen.getByTestId('commitments-total').props.children).toBe('RM 0.00');

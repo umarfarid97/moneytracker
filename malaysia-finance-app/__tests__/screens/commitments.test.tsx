@@ -105,7 +105,7 @@ describe('Commitments screen', () => {
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
     expect(screen.getByText('Due 12 Oct')).toBeTruthy();
     await fireEvent.press(screen.getByText('Netflix'));
-    expect(screen.getByRole('button', { name: 'Record payment' })).toBeEnabled();
+    expect(screen.getAllByRole('button', { name: /^Record payment for/ })[0]).toBeEnabled();
     const row = await db.get<{ name: string; amount: number; day_of_month: number; kind: string }>(
       'SELECT name, amount, day_of_month, kind FROM commitments',
     );

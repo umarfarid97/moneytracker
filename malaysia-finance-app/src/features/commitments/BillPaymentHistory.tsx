@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { previousScheduledDue, shiftDue } from '@/domain/commitments';
-import { longDate } from '@/domain/dates';
+import { nextScheduledDue, previousScheduledDue, shiftDue } from '@/domain/commitments';
+import { addDays, longDate, monthKey, shiftMonth } from '@/domain/dates';
 import { formatRM } from '@/domain/money';
 import type { Commitment, Expense } from '@/domain/types';
 import { t } from '@/i18n/t';
@@ -16,14 +16,17 @@ type Props = {
   expenses: Expense[];
   today: string;
   paidOff: boolean;
+  preferredDue: string | null;
+  onRecordPayment: (due: string) => void;
   onDeletePayment: (payment: Expense) => void;
 };
 
-export function BillPaymentHistory({ bill, expenses, today, paidOff, onDeletePayment }: Props) {
+export function BillPaymentHistory({ bill, expenses, today, paidOff, preferredDue, onRecordPayment, onDeletePayment }: Props) {
   const { c } = useTheme();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const cycles = new Map<string, Expense | null>();
   let lastPaidDue: string | null = null;
+  const cutoff = `${shiftMonth(monthKey(today), 2)}-01`;
 
   for (const expense of expenses) {
     if (expense.commitmentId !== bill.id || expense.dueDate === null) continue;
@@ -42,7 +45,20 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, onDeletePay
     }
   }
 
-  const ordered = [...cycles].sort(([a], [b]) => b.localeCompare(a));
+  if (bill.active && !paidOff) {
+    let due = nextScheduledDue(bill, today);
+    while (due !== null && due < cutoff) {
+      if (!cycles.has(due)) cycles.set(due, null);
+      due = nextScheduledDue(bill, addDays(due, 1));
+    }
+  }
+
+  const ordered = [...cycles].sort(([a], [b]) => {
+    if (a === preferredDue) return -1;
+    if (b === preferredDue) return 1;
+    if (a >= today) return b >= today ? a.localeCompare(b) : -1;
+    return b >= today ? 1 : b.localeCompare(a);
+  });
   return (
     <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, marginTop: 8 }}>
       <AppText variant="section">{t('bill.historyTitle')}</AppText>
@@ -55,15 +71,20 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, onDeletePay
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
             {payment ? <AppText variant="smallStrong">{formatRM(payment.amount)}</AppText> : null}
-            <AppText variant="smallStrong" tone={payment ? 'positive' : due < today ? 'negative' : 'warning'}>
-              {t(payment ? 'bill.historyPaid' : due < today ? 'bill.historyMissed' : 'commitments.dueToday')}
+            <AppText variant="smallStrong" tone={payment ? 'positive' : due < today ? 'negative' : due === today ? 'warning' : 'muted'}>
+              {t(payment ? 'bill.historyPaid' : due < today ? 'bill.historyMissed' : due === today ? 'commitments.dueToday' : 'bill.historyUpcoming')}
             </AppText>
             {payment ? <Button compact variant="secondary" title={t('bill.deletePayment')} onPress={() => onDeletePayment(payment)} /> : null}
+            {!payment && bill.active && !paidOff && due < cutoff ? (
+              <Button compact title={t('commitments.recordPayment')}
+                accessibilityLabel={t('bill.recordCycle', { date: longDate(due) })}
+                onPress={() => onRecordPayment(due)} />
+            ) : null}
           </View>
         </View>
       ))}
       {ordered.length > limit ? (
-        <Button compact title={t('bill.historyOlder')} variant="secondary" onPress={() => setLimit((value) => value + PAGE_SIZE)} />
+        <Button compact title={t('bill.historyMore')} variant="secondary" onPress={() => setLimit((value) => value + PAGE_SIZE)} />
       ) : null}
     </View>
   );

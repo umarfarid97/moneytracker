@@ -105,7 +105,6 @@ export const ms: Record<StringKey, string> = {
   'commitments.overdue1': 'Lewat 1 hari',
   'commitments.paidMonth': '{month} dibayar',
   'commitments.changeSettings': 'Ubah tetapan',
-  'commitments.paymentOpens': 'Tarikh bil ialah {date}. Anda boleh merekod bayaran awal.',
   'commitments.paymentBeforeBill': 'Tarikh bayaran ini lebih awal daripada tarikh bil.',
   'commitments.recordPayment': 'Rekod bayaran',
   'commitments.paymentDates': 'Perlu dibayar {due} · Dibayar {paid}',

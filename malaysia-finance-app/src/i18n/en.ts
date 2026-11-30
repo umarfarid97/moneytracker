@@ -105,7 +105,6 @@ export const en = {
   'commitments.overdue1': '1 day overdue',
   'commitments.paidMonth': '{month} paid',
   'commitments.changeSettings': 'Change settings',
-  'commitments.paymentOpens': 'Bill date is {date}. You can record an early payment.',
   'commitments.paymentBeforeBill': 'This payment is dated before the bill date.',
   'commitments.recordPayment': 'Record payment',
   'commitments.paymentDates': 'Due {due} · Paid {paid}',
