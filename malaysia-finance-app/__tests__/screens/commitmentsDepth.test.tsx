@@ -256,16 +256,21 @@ describe('Bills: sheet fields', () => {
     expect(screen.getByRole('button', { name: 'Start date' })).toHaveAccessibilityValue({ text: 'Set date' });
   });
 
-  test('shows when a bill is issued and disables payment until that day', async () => {
+  test('allows payment before the bill date and warns about the next cycle', async () => {
     const db = await freshDb();
     await bill(db, { name: 'Electricity', amount: 5000, day: 5, start: '2026-10-20' });
     await db.run('UPDATE commitments SET bill_day_of_month = 28');
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Electricity')).toBeTruthy());
     await fireEvent.press(screen.getByText('Electricity'));
-    expect(screen.getByRole('button', { name: 'Record payment' })).toBeDisabled();
-    expect(screen.getByText('You can record a payment from 28 Oct.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Change settings' })).toBeEnabled();
+    expect(screen.getByText('Bill date is 28 Oct. You can record an early payment.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment' }));
+    expect(screen.getByText('This payment is dated before the bill date.')).toBeTruthy();
+    expect(screen.getByText(/will count in October 2026 Spending/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
+    await waitFor(async () => expect(await db.get('SELECT date, due_date FROM expenses')).toEqual({
+      date: '2026-10-24', due_date: '2026-11-05',
+    }));
   });
 
   test('stores and displays the bill date separately from the payment deadline', async () => {

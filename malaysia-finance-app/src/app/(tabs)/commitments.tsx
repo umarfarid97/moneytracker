@@ -356,9 +356,9 @@ export default function Commitments() {
           <View style={{ gap: 8 }}>
             <Button
               title={t('commitments.recordPayment')}
-              disabled={selected.payableDate === null || awaitingBill}
+              disabled={selected.payableDate === null}
               onPress={() => {
-                if (selected.payableDate === null || awaitingBill) return;
+                if (selected.payableDate === null) return;
                 closeActions();
                 openPay(selected.item, selected.payableDate);
               }}

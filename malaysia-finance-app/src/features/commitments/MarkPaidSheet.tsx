@@ -51,7 +51,7 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
   const beforeBillDate = billDate !== null && date < billDate;
   const paymentPeriod = periodKey(date, startDay);
   const duePeriod = dueDate === null ? null : periodKey(dueDate, startDay);
-  const valid = amount !== null && amount > 0 && !beforeBillDate;
+  const valid = amount !== null && amount > 0;
 
   async function confirm() {
     if (!valid || amount === null || busy || pickingReceipt) return;
@@ -120,8 +120,9 @@ export function MarkPaidSheet({ visible, bill, lastPaid = null, suggested = null
               <DateField label={t('commitments.payDate')} value={date} onChange={(d) => setDate(clampPaymentDate(d, today))} />
             </View>
             {beforeBillDate ? (
-              <AppText variant="small" tone="negative">{t('commitments.paymentBeforeBill')}</AppText>
-            ) : duePeriod !== null && paymentPeriod < duePeriod ? (
+              <AppText variant="small" tone="warning">{t('commitments.paymentBeforeBill')}</AppText>
+            ) : null}
+            {duePeriod !== null && paymentPeriod < duePeriod ? (
               <View style={{ backgroundColor: `${c.warning}18`, borderRadius: radius.sm, padding: 10 }}>
                 <AppText variant="small" accessibilityLiveRegion="polite">
                   {t('commitments.earlyPaymentPeriod', {

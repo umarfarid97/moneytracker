@@ -36,7 +36,7 @@ import {
 import type { Db } from '@/db/types';
 import { missedRuns, withRuleDefaults, type IncomeEntry, type IncomeRule, type NewIncomeEntry, type NewIncomeRule } from '@/domain/income';
 import type { NewOwedEntry, NewOwedProject, OwedEntry, OwedProject } from '@/domain/owed';
-import { clampPaymentDate, isBillReleased, missedDueDates } from '@/domain/bills';
+import { clampPaymentDate, missedDueDates } from '@/domain/bills';
 import { todayKL } from '@/domain/dates';
 import { byDateDesc as givingNewest, type GivingRecord, type NewGivingRecord } from '@/domain/giving';
 import { THEME_KEY, APPEARANCE_KEY, THEME_AT_KEY } from '@/domain/themePrefs';
@@ -361,7 +361,6 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
 
     const payBill: DataContextValue['payBill'] = async (c, dueDate, opts) => {
       const date = clampPaymentDate(opts.date, todayKL());
-      if (!isBillReleased(c, dueDate, date)) throw new Error('Payment date is before the bill date');
       const saved = await addBillExpense(db, {
         amount: opts.amount, categoryId: billCategoryId(c), date, note: c.name, receiptUri: opts.receiptUri ?? null,
         paymentMethodId: opts.paymentMethodId !== undefined ? opts.paymentMethodId : c.paymentMethodId, reliefId: c.reliefId, reliefAmount: null, commitmentId: c.id, dueDate,
