@@ -112,7 +112,7 @@ describe('A book', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add entry' })).toBeTruthy());
     await press('Add entry');
     await type('To: New name', 'Chen');
-    await type('Amount', '20');
+    await type('Amount', '2000');
     expect(screen.getByTestId('owed-preview').props.children).toBe('Chen owes you RM 20.00');
     await press('Save');
     await waitFor(() => expect(screen.getByTestId('project-owed').props.children).toBe('RM 20.00'));
@@ -128,7 +128,7 @@ describe('A book', () => {
     await press('Add entry');
     await press('From: Aina');
     await press('To: Ben');
-    await type('Amount', '20');
+    await type('Amount', '2000');
     expect(screen.getByTestId('owed-preview').props.children).toBe('Ben owes Aina RM 20.00');
     await press('Save');
     await waitFor(() => expect(screen.getByTestId('book-payment')).toBeTruthy());
@@ -156,17 +156,17 @@ describe('A book', () => {
     await renderWithData(db, <Project />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Split a bill' })).toBeTruthy());
     await press('Split a bill');
-    await type('Total bill', '100');
+    await type('Total bill', '10000');
     await pressTop('Aina');
     await pressTop('Ben');
     await press('Amounts');
-    await type('Amount for Aina', '25');
-    await type('Amount for Ben', '40');
+    await type('Amount for Aina', '2500');
+    await type('Amount for Ben', '4000');
     expect(screen.getByTestId('split-mine').props.children).toBe('Left for you: RM 35.00');
-    await type('Amount for Ben', '90');
+    await type('Amount for Ben', '9000');
     expect(screen.getByTestId('split-mine').props.children).toBe('Over by RM 15.00. Lower someone\'s part.');
     expect(screen.getByRole('button', { name: 'Save split' })).toBeDisabled();
-    await type('Amount for Ben', '40');
+    await type('Amount for Ben', '4000');
     await press('Save split');
     await waitFor(() => expect(screen.getByTestId('project-owed').props.children).toBe('RM 65.00'));
     expect(await db.all('SELECT person, amount, project_id AS p FROM owed_entries ORDER BY person')).toEqual([
@@ -180,7 +180,7 @@ describe('A book', () => {
     await renderWithData(db, <Project />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Split a bill' })).toBeTruthy());
     await press('Split a bill');
-    await type('Total bill', '90');
+    await type('Total bill', '9000');
     await type('What was it for?', 'Hotel');
     await press('Paid by Aina');
     await pressTop('Ben');
@@ -203,16 +203,16 @@ describe('A book', () => {
     await renderWithData(db, <Project />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Split a bill' })).toBeTruthy());
     await press('Split a bill');
-    await type('Total bill', '90');
+    await type('Total bill', '9000');
     await pressTop('Aina');
     expect(screen.getByRole('button', { name: 'One person paid', selected: true })).toBeTruthy();
     await press('Several people paid');
     await press('Paid by Aina');
-    await type('Amount paid by Me', '30');
-    await type('Amount paid by Aina', '40');
+    await type('Amount paid by Me', '3000');
+    await type('Amount paid by Aina', '4000');
     expect(screen.getByTestId('split-paid-left').props.children).toBe('Still to assign: RM 20.00');
     expect(screen.getByRole('button', { name: 'Save split' })).toBeDisabled();
-    await type('Amount paid by Aina', '60');
+    await type('Amount paid by Aina', '6000');
     expect(screen.getByTestId('split-paid-left').props.children).toBe('Adds up to the total');
     await press('Save split');
     // Equal parts of 45: Aina put in 60 (+15) and I put in 30 (-15).
@@ -225,15 +225,15 @@ describe('A book', () => {
     await renderWithData(db, <Project />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Split a bill' })).toBeTruthy());
     await press('Split a bill');
-    await type('Total bill', '100');
+    await type('Total bill', '10000');
     await type('What was it for?', 'Makan shawarma');
     await pressTop('Danish');
     await pressTop('Ayang');
     await pressTop('Bunga');
     await press('Several people paid');
     await press('Paid by Danish');
-    await type('Amount paid by Me', '65');
-    await type('Amount paid by Danish', '35');
+    await type('Amount paid by Me', '6500');
+    await type('Amount paid by Danish', '3500');
     await press('Save split');
 
     await waitFor(() => expect(screen.getAllByTestId('split-bill')).toHaveLength(1));
@@ -254,9 +254,9 @@ describe('A book', () => {
 
     // Editing replaces every entry of the bill.
     await press('Edit this bill');
-    await type('Total bill', '200');
-    await type('Amount paid by Me', '130');
-    await type('Amount paid by Danish', '70');
+    await type('Total bill', '20000');
+    await type('Amount paid by Me', '13000');
+    await type('Amount paid by Danish', '7000');
     await press('Save split');
     await waitFor(() => expect(screen.getByText('RM 200.00')).toBeTruthy());
     expect(screen.getAllByTestId('split-bill')).toHaveLength(1);
@@ -277,7 +277,7 @@ describe('A book', () => {
     await renderWithData(db, <Project />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Split a bill' })).toBeTruthy());
     await press('Split a bill');
-    await type('Total bill', '100');
+    await type('Total bill', '10000');
     await pressTop('Aina');
     await press('Percent');
     await type('Percent for Aina', '30');

@@ -34,8 +34,8 @@ describe('Loan calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <Loan />);
     await ready();
-    await type('Monthly take-home pay', '5000');
-    await type('Monthly commitments', '1000');
+    await type('Monthly take-home pay', '500000');
+    await type('Monthly commitments', '100000');
     const r = assessLoan({
       netMonthly: 500000, commitments: 100000, kind: 'home', ratePct: 4.5, months: 420, method: 'reducing',
     });
@@ -49,7 +49,7 @@ describe('Loan calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <Loan />);
     await ready();
-    await type('Monthly take-home pay', '5000');
+    await type('Monthly take-home pay', '500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Car' }));
     expect(screen.getByLabelText('Interest rate (% a year)').props.value).toBe('3');
     expect(screen.getByLabelText('Years').props.value).toBe('9');
@@ -68,13 +68,13 @@ describe('Loan calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <Loan />);
     await ready();
-    await type('Monthly take-home pay', '5000');
-    await type('Monthly commitments', '1000');
-    await type('Loan amount you are thinking of', '100000');
+    await type('Monthly take-home pay', '500000');
+    await type('Monthly commitments', '100000');
+    await type('Loan amount you are thinking of', '10000000');
     expect(screen.getByTestId('verdict').props.children).toBe('Comfortable');
-    await type('Loan amount you are thinking of', '350000');
+    await type('Loan amount you are thinking of', '35000000');
     expect(screen.getByTestId('verdict').props.children).toBe('Tight');
-    await type('Loan amount you are thinking of', '500000');
+    await type('Loan amount you are thinking of', '50000000');
     expect(screen.getByTestId('verdict').props.children).toBe('Not suitable');
     expect(screen.getByText(/^Monthly instalment RM [\d,]+\.\d\d$/)).toBeTruthy();
   });
@@ -83,8 +83,8 @@ describe('Loan calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <Loan />);
     await ready();
-    await type('Monthly take-home pay', '5000');
-    await type('Monthly commitments', '4000');
+    await type('Monthly take-home pay', '500000');
+    await type('Monthly commitments', '400000');
     expect(screen.getByTestId('range').props.children).toBe('RM 0.00 to RM 0.00');
     expect(screen.getByText('Highest monthly instalment RM 0.00')).toBeTruthy();
   });
@@ -93,7 +93,7 @@ describe('Loan calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <Loan />);
     await ready();
-    await type('Monthly take-home pay', '5000');
+    await type('Monthly take-home pay', '500000');
     await type('Years', '40');
     expect(screen.getByText('Between 1 and 35 years')).toBeTruthy();
     expect(screen.queryByTestId('range')).toBeNull();

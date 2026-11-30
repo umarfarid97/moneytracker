@@ -62,7 +62,7 @@ describe('Tax calculator counts relief-tagged spending', () => {
     await spending(db, { amount: 100000, claim: 60000, receipt: 'x' });
     await renderWithData(db, <TaxCalculator />);
     await waitFor(() => expect(screen.getByLabelText('Salary for the year')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Salary for the year'), '60000');
+    await fireEvent.changeText(screen.getByLabelText('Salary for the year'), '6000000');
     expect(screen.getByTestId('reliefs').props.children).toBe('RM 9,600.00');
   });
 });

@@ -23,15 +23,15 @@ describe('Tax calculator', () => {
     await ready();
     expect(screen.getByLabelText('Tax already paid (PCB)').props.value).toBe('2400.00');
     expect(screen.getByTestId('balance').props.children).toBe('RM 790.00');
-    await type('Salary for the year', '80000');
-    await type('Additional eligible expense', '1000');
+    await type('Salary for the year', '8000000');
+    await type('Additional eligible expense', '100000');
     expect(screen.getByTestId('preview-saving').props.children).toBe('RM 190.00');
     expect(screen.getByTestId('preview-eligible').props.children).toBe('RM 1,000.00');
   });
   test('invalid large annual input does not silently display a zero-tax result', async () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />); await ready();
-    await type('Salary for the year', '9999999999999999999999');
+    await type('Salary for the year', '999999999999999999999900');
     expect(screen.getByText('Enter valid non-negative amounts in every completed field.')).toBeTruthy();
     expect(screen.getByTestId('tax-payable').props.children).toBe('—');
   });
@@ -49,7 +49,7 @@ describe('Tax calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Salary for the year', '60000');
+    await type('Salary for the year', '6000000');
     expect(screen.getByTestId('chargeable').props.children).toBe('RM 51,000.00');
     expect(screen.getByTestId('tax-payable').props.children).toBe('RM 1,610.00');
     expect(screen.getByText('11% on RM 1,000.00')).toBeTruthy();
@@ -59,11 +59,11 @@ describe('Tax calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Salary for the year', '60000');
-    await type('Tax already paid (PCB)', '1500');
+    await type('Salary for the year', '6000000');
+    await type('Tax already paid (PCB)', '150000');
     expect(screen.getByText('Balance to pay')).toBeTruthy();
     expect(screen.getByTestId('balance').props.children).toBe('RM 110.00');
-    await type('Tax already paid (PCB)', '2000');
+    await type('Tax already paid (PCB)', '200000');
     expect(screen.getByText('Refund')).toBeTruthy();
     expect(screen.getByTestId('balance').props.children).toBe('RM 390.00');
   });
@@ -72,8 +72,8 @@ describe('Tax calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Freelance or side income', '30000');
-    await type('Allowable business expenses', '6000');
+    await type('Freelance or side income', '3000000');
+    await type('Allowable business expenses', '600000');
     // 24,000 less 9,000 relief = 15,000 chargeable
     expect(screen.getByTestId('chargeable').props.children).toBe('RM 15,000.00');
   });
@@ -83,7 +83,7 @@ describe('Tax calculator', () => {
     await db.run("INSERT INTO relief_claims (relief_id, year, amount, receipt_uri) VALUES ('lifestyle', 2025, 250000, 'x')");
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Salary for the year', '60000');
+    await type('Salary for the year', '6000000');
     expect(screen.getByTestId('reliefs').props.children).toBe('RM 11,500.00');
     expect(screen.getByTestId('chargeable').props.children).toBe('RM 48,500.00');
   });
@@ -92,7 +92,7 @@ describe('Tax calculator', () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Salary for the year', '40000');
+    await type('Salary for the year', '4000000');
     expect(screen.getByTestId('rebate').props.children).toBe('RM 400.00');
     expect(screen.getByTestId('tax-payable').props.children).toBe('RM 80.00');
     await fireEvent(screen.getByLabelText('Spouse has no income'), 'valueChange', true);
@@ -114,11 +114,11 @@ describe('Tax calculator', () => {
     expect(screen.getByText('This app does not yet include YA 2026 rules. YA 2025 figures are used for planning only.')).toBeTruthy();
   });
 
-  test('typing keeps only digits and two decimals', async () => {
+  test('typing treats the last two digits as cents', async () => {
     const db = await freshDb();
     await renderWithData(db, <TaxCalculator />);
     await ready();
-    await type('Salary for the year', '60,000.999');
+    await type('Salary for the year', '6000099');
     expect(screen.getByLabelText('Salary for the year').props.value).toBe('60000.99');
   });
 });

@@ -35,7 +35,7 @@ describe('Relief page', () => {
     await renderWithData(db, <Relief />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Add claim' })).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '1,200');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '120000');
     await fireEvent.changeText(screen.getByLabelText('Note'), 'Phone');
     await fireEvent.press(screen.getByRole('button', { name: 'Add claim' }));
     await waitFor(() => expect(screen.getByText('Phone')).toBeTruthy());
@@ -53,7 +53,7 @@ describe('Relief page', () => {
     const db = await freshDb();
     await renderWithData(db, <Relief />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '200');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add claim' }));
     await waitFor(async () => expect((await claimsIn(db)).length).toBe(1));
     expect((await claimsIn(db))[0].year).toBe(2026);
@@ -64,7 +64,7 @@ describe('Relief page', () => {
     const db = await freshDb();
     await renderWithData(db, <Relief />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '300');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '30000');
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     await waitFor(() => expect(screen.getByText('Receipt attached')).toBeTruthy());
     expect(pickReceipt).toHaveBeenCalledWith('library');
@@ -97,7 +97,7 @@ describe('Relief page', () => {
     await renderWithData(db, <Relief />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Choose photo' })).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '4000');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '400000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add claim' }));
     await waitFor(async () => expect((await claimsIn(db)).length).toBe(1));
     expect(screen.queryByText('Receipt missing')).toBeNull();
@@ -108,7 +108,7 @@ describe('Relief page', () => {
     const db = await freshDb();
     await renderWithData(db, <Relief />);
     await waitFor(() => expect(screen.getByLabelText('Amount')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '4000');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '400000');
     await fireEvent.changeText(screen.getByLabelText('Note'), 'First');
     await fireEvent.press(screen.getByRole('button', { name: 'Add claim' }));
     await waitFor(async () => expect((await claimsIn(db)).length).toBe(1));
@@ -116,11 +116,11 @@ describe('Relief page', () => {
     expect(screen.queryByLabelText('Amount')).toBeNull();
     await fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('4000.00');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '2500');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '250000');
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect((await claimsIn(db))[0].amount).toBe(400000);
     await fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '2500');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '250000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect((await claimsIn(db))[0].amount).toBe(250000));
     expect((await claimsIn(db)).length).toBe(1);

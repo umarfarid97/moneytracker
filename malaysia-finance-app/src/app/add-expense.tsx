@@ -219,7 +219,6 @@ export default function AddExpense() {
     <AmountInput
       large
       label={t('common.amount')}
-      impliedCents
       value={amountText}
       onChange={(text) => setAmountText(text)}
       autoFocus={!existing}

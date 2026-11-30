@@ -47,7 +47,7 @@ describe('Extra income', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add repeating income' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Add repeating income' }));
     await type('Name', 'Freelance');
-    await type('Amount', '300');
+    await type('Amount', '30000');
     await type('Day of the month', '40');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await type('Day of the month', '15');
@@ -56,7 +56,7 @@ describe('Extra income', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add income once' }));
     await type('Name', 'Bonus');
-    await type('Amount', '50');
+    await type('Amount', '5000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('income-month').props.children).toBe('RM 50.00'));
     expect(await db.all('SELECT name, amount, date FROM income_entries')).toEqual([{ name: 'Bonus', amount: 5000, date: '2026-10-26' }]);

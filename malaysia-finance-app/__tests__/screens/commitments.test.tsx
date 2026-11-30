@@ -98,7 +98,7 @@ describe('Commitments screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^Subscription\./ }));
     expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5500');
     await fireEvent.changeText(screen.getByLabelText('Bill date'), '5');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
@@ -119,7 +119,7 @@ describe('Commitments screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add commitment' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5500');
     for (const bad of ['0', '32', 'x', '']) {
       await fireEvent.changeText(screen.getByLabelText('Due date'), bad);
       expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
@@ -139,7 +139,7 @@ describe('Commitments screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
     expect(screen.getByLabelText('Name').props.value).toBe('Astro');
     expect(screen.getByLabelText('Amount').props.value).toBe('89.00');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '95');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '9500');
     await fireEvent(screen.getByLabelText('Active'), 'valueChange', false);
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Paused')).toBeTruthy());
@@ -171,7 +171,7 @@ describe('RemindersSync', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add commitment' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Netflix');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5500');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(scheduleReminders.mock.calls.length).toBeGreaterThan(calls));

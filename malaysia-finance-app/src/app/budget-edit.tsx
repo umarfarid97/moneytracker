@@ -12,7 +12,7 @@ import { AppText } from '@/ui/AppText';
 import { BackButton } from '@/ui/BackButton';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { sanitizeNumber } from '@/ui/numeric';
+import { formatMinorUnitInput } from '@/ui/numeric';
 import { Screen } from '@/ui/Screen';
 import { fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
@@ -129,9 +129,9 @@ export default function BudgetEdit() {
                 <TextInput
                   accessibilityLabel={category.name}
                   value={drafts[category.id] ?? ''}
-                  onChangeText={(raw) => setDrafts((prev) => ({ ...prev, [category.id]: sanitizeNumber(raw) }))}
-                  keyboardType="decimal-pad"
-                  inputMode="decimal"
+                  onChangeText={(raw) => setDrafts((prev) => ({ ...prev, [category.id]: formatMinorUnitInput(raw) }))}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
                   placeholder={t('amount.placeholder')}
                   placeholderTextColor={c.muted}
                   style={[

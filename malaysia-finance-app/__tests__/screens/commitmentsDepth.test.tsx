@@ -239,7 +239,7 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Fri' }));
     await fireEvent.changeText(screen.getByLabelText('Bill days before due'), '2');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Weekly delivery');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '10');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '1000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save bill' }));
     await screen.findByText('Weekly delivery');
     expect(await db.get('SELECT frequency, day_of_month, bill_lead_days FROM commitments')).toEqual({
@@ -307,7 +307,7 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add commitment' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Bills\./ }));
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Insurance');
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '300');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '30000');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Bill category Kesihatan' }));
@@ -429,7 +429,7 @@ describe('Bills: fixed or changes monthly', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Changes monthly' }));
     expect(screen.queryByLabelText('Record for me')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'TNB');
-    await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '150');
+    await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '15000');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('TNB')).toBeTruthy());

@@ -47,7 +47,7 @@ describe('Budget period', () => {
     await db.run('UPDATE profile SET budget_start_day = 25');
     await renderWithData(db, <BudgetEdit />);
     await waitFor(() => expect(screen.getByText('25 Sep - 24 Oct')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Makan'), '600');
+    await fireEvent.changeText(screen.getByLabelText('Makan'), '60000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(await db.all('SELECT category_id, month, limit_sen FROM budgets')).toEqual([

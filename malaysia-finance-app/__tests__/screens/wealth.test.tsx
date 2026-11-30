@@ -23,13 +23,13 @@ describe('EPF screen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add record' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Opening balance' }));
-    await type('Amount', '10000');
+    await type('Amount', '1000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('epf-balance').props.children).toBe('RM 10,000.00'));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add record' }));
-    await type('Employee', '440');
-    await type('Employer', '520');
+    await type('Employee', '44000');
+    await type('Employer', '52000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('epf-balance').props.children).toBe('RM 10,960.00'));
     expect(screen.getByTestId('epf-year-employee').props.children).toBe('RM 440.00');
@@ -56,7 +56,7 @@ describe('EPF screen', () => {
     await type('Your age now', '50');
     await type('Retire at age', '60');
     await type('Dividend a year (%)', '0');
-    await type('Added each month (you + employer)', '1000');
+    await type('Added each month (you + employer)', '100000');
     expect(screen.getByTestId('epf-projected').props.children).toBe('RM 130,000.00');
   });
 });
@@ -83,12 +83,12 @@ describe('Zakat and sedekah', () => {
     await renderWithData(db, <Zakat />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add giving' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Add giving' }));
-    await type('Amount', '250');
+    await type('Amount', '25000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('giving-zakat').props.children).toBe('RM 250.00'));
     await fireEvent.press(screen.getByRole('button', { name: 'Add giving' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sedekah' }));
-    await type('Amount', '40');
+    await type('Amount', '4000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('giving-total').props.children).toBe('RM 290.00'));
     expect(screen.getByTestId('giving-sedekah').props.children).toBe('RM 40.00');
@@ -99,8 +99,8 @@ describe('Zakat and sedekah', () => {
     await renderWithData(db, <ZakatCalculator />);
     await waitFor(() => expect(screen.getByLabelText('Income for the year')).toBeTruthy());
     expect(screen.queryByLabelText('Gold price per gram')).toBeNull();
-    await type('Income for the year', '60000');
-    await type('EPF contributions for the year (deducted)', '6600');
+    await type('Income for the year', '6000000');
+    await type('EPF contributions for the year (deducted)', '660000');
     await type('Basic needs for the year', '0');
     expect(screen.getByTestId('zakat-base').props.children).toBe('RM 53,400.00');
     expect(screen.getByTestId('zakat-total').props.children).toBe('RM 1,335.00');
@@ -112,8 +112,8 @@ describe('Zakat and sedekah', () => {
     await waitFor(() => expect(screen.getByLabelText('Income for the year')).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Savings & gold' }));
     await waitFor(() => expect(screen.getByLabelText('Gold price per gram')).toBeTruthy());
-    await type('Gold price per gram', '400');
-    await type('Savings held for a year', '40000');
+    await type('Gold price per gram', '40000');
+    await type('Savings held for a year', '4000000');
     expect(screen.getByTestId('zakat-nisab').props.children).toBe('RM 34,000.00');
     expect(screen.getByTestId('zakat-total').props.children).toBe('RM 1,000.00');
   });
@@ -135,19 +135,19 @@ describe('Savings and investments', () => {
     await renderWithData(db, <Savings />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add account' })).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
-    await type('Worth now', '2000');
-    await type('Goal (optional)', '10000');
+    await type('Worth now', '200000');
+    await type('Goal (optional)', '1000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByText('20% of RM 10,000.00')).toBeTruthy());
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add money to Tabung Haji' }));
-    await type('Amount', '500');
+    await type('Amount', '50000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('savings-total').props.children).toBe('RM 2,500.00'));
     expect(await db.get('SELECT balance, invested FROM savings_accounts')).toEqual({ balance: 250000, invested: 250000 });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Update value of Tabung Haji' }));
-    await type('Worth now', '2700');
+    await type('Worth now', '270000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByTestId('savings-total').props.children).toBe('RM 2,700.00'));
     expect(await db.get('SELECT balance, invested FROM savings_accounts')).toEqual({ balance: 270000, invested: 250000 });

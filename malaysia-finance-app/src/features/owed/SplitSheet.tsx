@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { formatRM, parseRM } from '@/domain/money';
+import { formatRM, parseRM, senToInput } from '@/domain/money';
 import { normalizeName, sameName, splitBill, splitTransfers, type SplitBill, type SplitMode } from '@/domain/owed';
 import type { Category } from '@/domain/types';
 import { TextField } from '@/features/wealth/TextField';
@@ -57,7 +57,11 @@ export function SplitSheet({ people, categories, existing = null, onClose, onSav
   const [chosen, setChosen] = useState<string[]>(old ? old.parts.map((p) => p.name) : []);
   // What was typed for each person, kept per mode so switching back does not lose it.
   const [typed, setTyped] = useState<Record<string, string>>(
-    old ? Object.fromEntries(old.parts.map((p, i) => [`${old.mode}|${p.name.toLowerCase()}`, old.typed[i] ?? ''])) : {},
+    old ? Object.fromEntries(old.parts.map((p, i) => {
+      const text = old.typed[i] ?? '';
+      const amount = old.mode === 'amount' ? parseRM(text) : null;
+      return [`${old.mode}|${p.name.toLowerCase()}`, amount === null ? text : senToInput(amount)];
+    })) : {},
   );
   const [myShares, setMyShares] = useState(old?.myShares ?? '1');
   const [extra, setExtra] = useState('');
@@ -185,8 +189,7 @@ export function SplitSheet({ people, categories, existing = null, onClose, onSav
                   key={name || 'me'}
                   label={t('split.paidAmount', { name: name === '' ? t('project.me') : name })}
                   value={paidTyped[name.toLowerCase()] ?? ''}
-                  numeric
-                  decimals={2}
+                  currency
                   onChange={(text) => setPaidTyped((prev) => ({ ...prev, [name.toLowerCase()]: text }))}
                 />
               ))}
@@ -229,6 +232,7 @@ export function SplitSheet({ people, categories, existing = null, onClose, onSav
                 label={t(`split.value.${mode}`, { name })}
                 value={typed[key(name)] ?? ''}
                 numeric
+                currency={mode === 'amount'}
                 decimals={2}
                 onChange={(text) => setTyped((prev) => ({ ...prev, [key(name)]: text }))}
               />

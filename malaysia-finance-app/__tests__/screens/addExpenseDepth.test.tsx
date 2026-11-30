@@ -99,10 +99,10 @@ describe('AddExpense (tax relief tag)', () => {
     await ready(db);
     await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await pickRelief('lifestyle', LIFESTYLE);
-    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '250');
+    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '25000');
     expect(screen.getByText('Cannot be more than the amount spent')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '40');
+    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '4000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(await saved(db)).toMatchObject({ relief_id: 'lifestyle', relief_amount: 4000 });
@@ -202,7 +202,7 @@ describe('AddExpense (claimable part after clearing the relief)', () => {
     await ready(db);
     await fireEvent.changeText(screen.getByLabelText('Amount'), '20000');
     await pickRelief('lifestyle', LIFESTYLE);
-    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '50');
+    await fireEvent.changeText(screen.getByLabelText('Claimable amount (optional)'), '5000');
     await fireEvent.press(screen.getByRole('button', { name: 'Tax relief' }));
     await fireEvent.press(screen.getByText('No tax relief'));
     await fireEvent.changeText(screen.getByLabelText('Amount'), '3000');

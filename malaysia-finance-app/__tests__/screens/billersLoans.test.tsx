@@ -32,7 +32,7 @@ describe('biller presets', () => {
     expect(screen.queryByRole('button', { name: 'Biller TNB electricity' })).toBeNull();
     expect(screen.getByLabelText('Name').props.value).toBe('TNB electricity');
     expect(screen.getByLabelText('Estimated amount')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '150');
+    await fireEvent.changeText(screen.getByLabelText('Estimated amount'), '15000');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('TNB electricity')).toBeTruthy());
@@ -47,7 +47,7 @@ describe('biller presets', () => {
     expect(screen.getByRole('button', { name: 'Category' }).props.accessibilityValue.text).toBe('Subscription');
     await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'Subscription Netflix' }));
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '55');
+    await fireEvent.changeText(screen.getByLabelText('Amount'), '5500');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
@@ -132,10 +132,10 @@ describe('loans', () => {
     await openSuggestions();
     await fireEvent.press(screen.getByRole('button', { name: 'PTPTN' }));
     expect(screen.getByLabelText('Name').props.value).toBe('PTPTN');
-    await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '200');
+    await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '20000');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
-    await fireEvent.changeText(screen.getByLabelText('Still owed'), '10000');
-    await fireEvent.changeText(screen.getByLabelText('Amount borrowed'), '20000');
+    await fireEvent.changeText(screen.getByLabelText('Still owed'), '1000000');
+    await fireEvent.changeText(screen.getByLabelText('Amount borrowed'), '2000000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByTestId('loan-line')).toBeTruthy());
   }
@@ -223,7 +223,7 @@ describe('loans', () => {
     const db = await freshDb();
     await openAdd(db, 'Loan / Instalment');
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Car');
-    await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '800');
+    await fireEvent.changeText(screen.getByLabelText('Monthly payment'), '80000');
     await fireEvent.changeText(screen.getByLabelText('Due date'), '1');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Car')).toBeTruthy());
@@ -254,7 +254,7 @@ describe('loans', () => {
 
     await fireEvent.press(screen.getByText('Home loan CIMB'));
     await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
-    await fireEvent.changeText(screen.getByLabelText('Still owed'), '1950000');
+    await fireEvent.changeText(screen.getByLabelText('Still owed'), '195000000');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 1,950,000.00 left/));
     expect((await rows(db))[0]).toMatchObject({ loan_balance: 195000000, loan_balance_date: '2026-10-24' });

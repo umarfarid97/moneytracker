@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, TextInput, View, type TextStyle } from 'react-native';
 import { AppText } from '@/ui/AppText';
-import { sanitizeNumber } from '@/ui/numeric';
+import { formatMinorUnitInput, sanitizeNumber } from '@/ui/numeric';
 import { fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
@@ -17,6 +17,7 @@ type Props = {
   onChange: (text: string) => void;
   /** Numbers (ages, percentages) bring up the number pad. */
   numeric?: boolean;
+  currency?: boolean;
   placeholder?: string;
   maxLength?: number;
   /** Digits allowed after the decimal point in a numeric field; 0 for whole numbers. */
@@ -24,7 +25,7 @@ type Props = {
 };
 
 /** A labelled text box in the same style as the amount field, for names, notes, ages and percentages. */
-export function TextField({ label, a11yLabel, hideLabel = false, value, onChange, numeric = false, placeholder, maxLength, decimals = 3 }: Props) {
+export function TextField({ label, a11yLabel, hideLabel = false, value, onChange, numeric = false, currency = false, placeholder, maxLength, decimals = 3 }: Props) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -33,9 +34,9 @@ export function TextField({ label, a11yLabel, hideLabel = false, value, onChange
       <TextInput
         accessibilityLabel={a11yLabel ?? label}
         value={value}
-        onChangeText={(text) => onChange(numeric ? sanitizeNumber(text, decimals) : text)}
-        keyboardType={numeric ? (decimals > 0 ? 'decimal-pad' : 'number-pad') : 'default'}
-        inputMode={numeric ? (decimals > 0 ? 'decimal' : 'numeric') : 'text'}
+        onChangeText={(text) => onChange(currency ? formatMinorUnitInput(text) : numeric ? sanitizeNumber(text, decimals) : text)}
+        keyboardType={currency || (numeric && decimals === 0) ? 'number-pad' : numeric ? 'decimal-pad' : 'default'}
+        inputMode={currency || (numeric && decimals === 0) ? 'numeric' : numeric ? 'decimal' : 'text'}
         placeholder={placeholder}
         placeholderTextColor={c.control}
         maxLength={maxLength}

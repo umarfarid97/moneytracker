@@ -30,8 +30,10 @@ describe('AmountInput', () => {
   test('reports the amount in sen for valid text', async () => {
     const onChange = jest.fn();
     await render(<AmountInput label="Amount" value="" onChange={onChange} />);
-    await fireEvent.changeText(screen.getByLabelText('Amount'), '1,234.5');
-    expect(onChange).toHaveBeenCalledWith('1234.5', 123450);
+    const field = screen.getByLabelText('Amount');
+    expect(field.props.inputMode).toBe('numeric');
+    await fireEvent.changeText(field, '3905');
+    expect(onChange).toHaveBeenCalledWith('39.05', 3905);
   });
 
   test('shows a message and reports null for invalid text', async () => {

@@ -153,8 +153,8 @@ describe('Income profile', () => {
     const db = await freshDb();
     await renderWithData(db, <Profile />);
     await waitFor(() => expect(screen.getByLabelText('Monthly salary before deductions')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '6000');
-    await fireEvent.changeText(screen.getByLabelText('Monthly take-home pay (optional)'), '5100');
+    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '600000');
+    await fireEvent.changeText(screen.getByLabelText('Monthly take-home pay (optional)'), '510000');
     await fireEvent.changeText(screen.getByLabelText('EPF rate you pay (%)'), '9');
     await fireEvent.changeText(screen.getByLabelText('SOCSO per month'), '14.75');
     await fireEvent.changeText(screen.getByLabelText('EIS per month'), '11.80');
@@ -180,9 +180,9 @@ describe('Income profile', () => {
     const db = await freshDb();
     await renderWithData(db, <Profile />);
     await waitFor(() => expect(screen.getByLabelText('Monthly salary before deductions')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '12.999');
-    expect(screen.getByLabelText('Monthly salary before deductions').props.value).toBe('12.99');
-    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '5000');
+    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '12999');
+    expect(screen.getByLabelText('Monthly salary before deductions').props.value).toBe('129.99');
+    await fireEvent.changeText(screen.getByLabelText('Monthly salary before deductions'), '500000');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     await fireEvent.changeText(screen.getByLabelText('EPF rate you pay (%)'), '101');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

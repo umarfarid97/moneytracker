@@ -31,7 +31,7 @@ describe('Budget', () => {
     await setBudgetRow(db, CAT.Makan, '2026-10', 60000);
     await renderWithData(db, <BudgetEdit />);
     await waitFor(() => expect(screen.getByLabelText('Makan').props.value).toBe('600.00'));
-    await fireEvent.changeText(screen.getByLabelText('Makan'), '999');
+    await fireEvent.changeText(screen.getByLabelText('Makan'), '99900');
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(router.back).toHaveBeenCalled();
     expect(await budgetsIn(db)).toEqual([{ category_id: CAT.Makan, limit_sen: 60000 }]);
@@ -50,7 +50,7 @@ describe('Budget', () => {
     const db = await freshDb();
     await renderWithData(db, <BudgetEdit />);
     await waitFor(() => expect(screen.getByLabelText('Makan')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Makan'), '600');
+    await fireEvent.changeText(screen.getByLabelText('Makan'), '60000');
     await fireEvent.changeText(screen.getByLabelText('Transport'), '35.50');
     expect(screen.getByTestId('budget-total').props.children).toBe('RM 635.50');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -77,7 +77,7 @@ describe('Budget', () => {
     const db = await freshDb();
     await renderWithData(db, <BudgetEdit />);
     await waitFor(() => expect(screen.getByLabelText('Makan')).toBeTruthy());
-    await fireEvent.changeText(screen.getByLabelText('Makan'), '12a.999');
+    await fireEvent.changeText(screen.getByLabelText('Makan'), '12a99');
     expect(screen.getByLabelText('Makan').props.value).toBe('12.99');
   });
 
