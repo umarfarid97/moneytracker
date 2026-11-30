@@ -63,7 +63,9 @@ test('the bill popup shows paid and missed cycles by due date', async () => {
   await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (5800, 3, '2026-09-06', 'Internet', 1, '2026-09-05')");
   await renderWithData(db, <Commitments />);
   await fireEvent.press(await screen.findByText('Internet'));
-  expect(screen.getByText('Payment history')).toBeTruthy();
+  expect(screen.getByText('Past cycles')).toBeTruthy();
+  expect(screen.getByText('Current cycle')).toBeTruthy();
+  expect(screen.getByText('Upcoming cycle')).toBeTruthy();
   expect(screen.getByText('Due 5 Sep 2026')).toBeTruthy();
   expect(screen.getByText('Paid on 6 Sep 2026')).toBeTruthy();
   expect(screen.getByText('Due 5 Oct 2026')).toBeTruthy();
