@@ -26,7 +26,6 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
   const { c } = useTheme();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [upcomingLimit, setUpcomingLimit] = useState(PAGE_SIZE);
-  const [paymentMenu, setPaymentMenu] = useState<number | null>(null);
   const cycles = new Map<string, Expense | null>();
   let lastPaidDue: string | null = null;
   const cutoff = `${shiftMonth(monthKey(today), 2)}-01`;
@@ -104,21 +103,14 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
               {payment ? (
                 <>
                   <AppText variant="smallStrong">{formatRM(payment.amount)}</AppText>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('bill.paymentOptions', { date: longDate(due) })}
-                    accessibilityState={{ expanded: paymentMenu === payment.id }}
-                    onPress={() => setPaymentMenu(paymentMenu === payment.id ? null : payment.id)}
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('bill.deletePayment')}
+                    onPress={() => onDeletePayment(payment)}
                     style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="ellipsis-horizontal" size={20} color={c.muted} />
+                    <Ionicons name="trash-outline" size={20} color={c.negative} />
                   </Pressable>
                 </>
               ) : bill.active && !paidOff ? record(due) : null}
             </View>
-            {payment && paymentMenu === payment.id ? (
-              <Pressable accessibilityRole="button" onPress={() => { setPaymentMenu(null); onDeletePayment(payment); }}
-                style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignSelf: 'flex-end', borderRadius: radius.control, backgroundColor: c.raised }}>
-                <AppText variant="smallStrong" tone="negative">{t('bill.deletePayment')}</AppText>
-              </Pressable>
-            ) : null}
           </View>
         ))}
         {history.length > limit ? showMore(() => setLimit((value) => value + PAGE_SIZE)) : null}
