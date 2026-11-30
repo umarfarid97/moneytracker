@@ -37,10 +37,10 @@ jest.mock('@/ui/confirm', () => ({ confirmDelete: jest.fn(async () => true) }));
 const { syncWithDrive } = jest.requireMock('@/sync/driveSync');
 
 /** The server, reduced to what the screens call. */
-function fakeServer() {
-  let bundle: unknown = null;
+function fakeServer(initialBundle: unknown = null) {
+  let bundle = initialBundle;
   let version = 0;
-  const state = { code: '654321', deviceName: '' };
+  const state = { code: '654321', deviceName: '', expired: false };
   const requests: string[] = [];
   global.fetch = jest.fn(async (url: string, init: RequestInit = {}) => {
     const path = new URL(url).pathname;
@@ -51,8 +51,10 @@ function fakeServer() {
       const body = JSON.parse(String(init.body));
       state.deviceName = body.deviceName;
       if (body.code !== state.code) return Response.json({ error: 'code' }, { status: 401 });
+      state.expired = false;
       return Response.json({ token: 't'.repeat(40), deviceId: 'dev1', accountId: 'acc', bundle });
     }
+    if (state.expired && path === '/sync') return new Response(null, { status: 401 });
     if (path === '/keys' && method === 'GET') return Response.json({ bundle });
     if (path === '/keys' && method === 'PUT') {
       bundle = JSON.parse(String(init.body));
@@ -83,6 +85,28 @@ test('Backup & sync opens Duit cloud setup', async () => {
   await open(await freshDb(), <Backup />);
   await fireEvent.press(await screen.findByText('Set up'));
   expect(router.push).toHaveBeenCalledWith('/cloud');
+});
+
+test('renewing an expired sign-in keeps this device unlocked', async () => {
+  const { createKeyBundle, newDataKey, dataKeyToText } = jest.requireActual('@/sync/cryptoBox');
+  const key = newDataKey();
+  const { bundle } = createKeyBundle('existing passphrase', key, { N: 1024 });
+  const dataKey = dataKeyToText(key);
+  mockStore.session = { token: 'expired-token', email: 'umar@example.com', deviceId: 'dev1', dataKey };
+  const server = fakeServer(bundle);
+  server.state.expired = true;
+  await open(await freshDb());
+
+  await screen.findByText(/Your sign-in expired/);
+  expect(screen.getByLabelText('Email').props.value).toBe('umar@example.com');
+  await fireEvent.press(screen.getByText('Send code'));
+  await fireEvent.changeText(await screen.findByLabelText('Code'), '654321');
+  await fireEvent.press(screen.getByText('Continue'));
+
+  await screen.findByText('Signed in as umar@example.com');
+  expect(screen.queryByText('Enter your passphrase')).toBeNull();
+  expect(mockStore.session).toMatchObject({ dataKey });
+  expect(server.requests).not.toContain('POST /auth/logout');
 });
 
 test('first device: email code, passphrase, recovery key, then it syncs', async () => {

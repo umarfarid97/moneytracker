@@ -45,8 +45,8 @@ export default function Cloud() {
             {t('cloud.unavailable')}
           </AppText>
         </Card>
-      ) : sync.step === 'off' ? (
-        <SignIn />
+      ) : sync.step === 'off' || sync.problem === 'signIn' ? (
+        <SignIn key={sync.problem === 'signIn' ? 'renew' : 'setup'} renewing={sync.problem === 'signIn'} />
       ) : sync.step === 'create' ? (
         <Create />
       ) : sync.step === 'unlock' ? (
@@ -67,9 +67,9 @@ function Notice({ text, tone = 'negative' }: { text: string | null; tone?: 'nega
   ) : null;
 }
 
-function SignIn() {
+function SignIn({ renewing }: { renewing: boolean }) {
   const sync = useSync();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(renewing ? sync.email ?? '' : '');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -106,7 +106,7 @@ function SignIn() {
   return (
     <Card style={{ gap: 14 }}>
       <AppText variant="small" tone="muted">
-        {t('cloud.intro')}
+        {t(renewing ? 'cloud.renewSession' : 'cloud.intro')}
       </AppText>
       {sentTo === null ? (
         <>
@@ -293,7 +293,6 @@ function Ready() {
           </AppText>
         ) : null}
         <Button title={t('backup.drive.syncNow')} disabled={sync.syncing} onPress={() => void sync.syncNow()} />
-        {sync.problem === 'signIn' ? <Button title={t('cloud.signInAgain')} variant="secondary" onPress={() => void sync.disconnect()} /> : null}
       </Card>
 
       <AppText variant="section">{t('cloud.devices')}</AppText>
