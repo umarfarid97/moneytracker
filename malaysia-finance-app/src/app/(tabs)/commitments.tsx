@@ -350,13 +350,17 @@ export default function Commitments() {
       {selected ? (
         <Sheet visible title={selected.item.name} onClose={closeActions}>
           <View style={{ gap: 8 }}>
-            <View style={{ alignSelf: 'flex-start' }}>
-              <Button compact title={t('commitments.changeSettings')} variant="secondary"
-                onPress={() => {
-                  closeActions();
-                  openSheet(selected.item);
-                }} />
-            </View>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t('commitments.changeSettings')}
+              style={{ alignSelf: 'flex-start', width: 44, height: 44, borderRadius: radius.control, backgroundColor: c.accentSoft, justifyContent: 'center', alignItems: 'center' }}
+              onPress={() => {
+                closeActions();
+                openSheet(selected.item);
+              }}
+            >
+              <Ionicons name="settings-outline" size={22} color={c.accentInk} />
+            </PressableScale>
             <BillPaymentHistory bill={selected.item} expenses={expenses} today={today} paidOff={selected.loan?.paidOff ?? false}
               preferredDue={selected.payableDate}
               onRecordPayment={(due) => {

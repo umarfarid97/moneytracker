@@ -7,6 +7,7 @@ import { formatRM } from '@/domain/money';
 import type { Commitment, Expense } from '@/domain/types';
 import { t } from '@/i18n/t';
 import { AppText } from '@/ui/AppText';
+import { radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 const PAGE_SIZE = 12;
@@ -82,10 +83,10 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, preferredDu
             ) : null}
             {!payment && bill.active && !paidOff && due < cutoff ? (
               <Pressable accessibilityRole="button"
-                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.accent }}
+                style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: c.accent }}
                 accessibilityLabel={t('bill.recordCycle', { date: longDate(due) })}
                 onPress={() => onRecordPayment(due)}>
-                <AppText variant="smallStrong" color={c.onAccent}>{t('commitments.recordPayment')}</AppText>
+                <Ionicons name="wallet-outline" size={22} color={c.onAccent} />
               </Pressable>
             ) : null}
           </View>
