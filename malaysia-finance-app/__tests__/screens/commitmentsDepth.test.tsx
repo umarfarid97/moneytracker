@@ -104,7 +104,7 @@ describe('Bills: mark paid', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Insurance')).toBeTruthy());
     await fireEvent.press(screen.getByText('Insurance'));
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 24 Oct 2026' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('300.00');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '312.50');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
@@ -120,7 +120,7 @@ describe('Bills: mark paid', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Internet')).toBeTruthy());
     await fireEvent.press(screen.getByText('Internet'));
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 24 Oct 2026' }));
     const { pickReceipt } = jest.requireMock('@/receipts');
     pickReceipt.mockResolvedValueOnce('receipts/internet.jpg');
     await fireEvent.press(screen.getByRole('button', { name: 'Attach file' }));

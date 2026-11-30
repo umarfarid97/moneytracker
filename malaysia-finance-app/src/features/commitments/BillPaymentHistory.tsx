@@ -119,17 +119,17 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
 
   return (
     <View style={{ gap: 14, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
-      {current.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <AppText variant="section">{t('bill.historyCurrent')}</AppText>
-          {current.map((cycle) => renderCycle(cycle, true))}
-        </View>
-      ) : null}
       {upcoming.length > 0 ? (
         <View style={{ gap: 8 }}>
           <AppText variant="section">{t('bill.historyUpcoming')}</AppText>
           {upcoming.slice(0, upcomingLimit).map((cycle) => renderCycle(cycle, true))}
           {upcoming.length > upcomingLimit ? showMore(() => setUpcomingLimit((value) => value + PAGE_SIZE)) : null}
+        </View>
+      ) : null}
+      {current.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <AppText variant="section">{t('bill.historyCurrent')}</AppText>
+          {current.map((cycle) => renderCycle(cycle, true))}
         </View>
       ) : null}
       {past.length > 0 ? (

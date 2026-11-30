@@ -158,7 +158,7 @@ describe('loans', () => {
     const db = await freshDb();
     await addPtptn(db);
     await fireEvent.press(screen.getByText('PTPTN'));
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 28 Oct 2026' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('200.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByTestId('loan-line').props.children).toMatch(/^RM 9,800.00 left · 49 payments left/));
@@ -174,7 +174,7 @@ describe('loans', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Atome')).toBeTruthy());
     await fireEvent.press(screen.getByText('Atome'));
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 28 Oct 2026' }));
     expect(screen.getByLabelText('Amount').props.value).toBe('40.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Paid off')).toBeTruthy());
