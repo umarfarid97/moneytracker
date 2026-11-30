@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { t } from '@/i18n/t';
-import { CloudCodeError, CloudRateError, type CloudDevice } from '@/sync/cloudApi';
-import { WrongSecretError } from '@/sync/cryptoBox';
+import { CloudAuthError, CloudCodeError, CloudError, CloudRateError, type CloudDevice } from '@/sync/cloudApi';
+import { BadBlobError, WrongSecretError } from '@/sync/cryptoBox';
 import { lastSyncedText } from '@/sync/lastSynced';
 import { useSync } from '@/sync/SyncProvider';
 import { AppText } from '@/ui/AppText';
@@ -22,6 +22,10 @@ function failure(e: unknown): string {
   if (e instanceof CloudCodeError) return t('cloud.fail.code');
   if (e instanceof CloudRateError) return t('cloud.fail.rate');
   if (e instanceof WrongSecretError) return t('cloud.fail.wrong');
+  if (e instanceof CloudAuthError) return t('cloud.renewSession');
+  if (e instanceof BadBlobError || e instanceof SyntaxError) return t('cloud.fail.keySettings');
+  if (e instanceof CloudError) return t('cloud.fail.server', { status: e.status });
+  if (e instanceof Error && (e.name === 'QuotaExceededError' || e.name === 'SecurityError')) return t('cloud.fail.storage');
   if (e instanceof TypeError) return t('cloud.fail.network');
   if (e instanceof Error && e.message === 'Keys already exist') return t('cloud.fail.exists');
   return t('cloud.fail.unknown');

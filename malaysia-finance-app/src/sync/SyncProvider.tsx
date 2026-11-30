@@ -301,8 +301,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       async unlock(secret) {
         const current = sessionRef.current!;
         // Another device can change the passphrase while this screen is open.
-        const bundle = await api().getKeys();
+        const bundle = await api().getKeys().catch((error: unknown) => {
+          if (error instanceof CloudAuthError) setProblem('signIn');
+          throw error;
+        });
         if (!isKeyBundle(bundle)) {
+          if (bundle !== null) throw new BadBlobError();
           setStep('create');
           throw new Error('No keys yet');
         }
