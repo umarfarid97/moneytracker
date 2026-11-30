@@ -23,12 +23,19 @@ export async function addExpense(db: Db, input: NewExpense): Promise<Expense> {
 }
 
 /**
- * Records spending for a bill's due date. If that due date already has its spending (marked paid or
- * auto-recorded earlier) nothing is inserted and null is returned, so a bill can never be recorded twice.
+ * Records one payment per scheduled cycle. Monthly bills keep their cycle when the due day changes.
  */
 export async function addBillExpense(db: Db, input: NewExpense): Promise<Expense | null> {
   const full = withExpenseDefaults(input);
-  const r = await db.run(`INSERT OR IGNORE INTO expenses (${COLUMNS}) VALUES (${PLACEHOLDERS})`, values(full));
+  const r = await db.run(
+    `INSERT OR IGNORE INTO expenses (${COLUMNS})
+     SELECT ${PLACEHOLDERS}
+     WHERE NOT EXISTS (
+       SELECT 1 FROM expenses e JOIN commitments c ON c.id = e.commitment_id
+       WHERE c.id = ? AND c.frequency = 'monthly' AND substr(e.due_date, 1, 7) = substr(?, 1, 7)
+     )`,
+    [...values(full), full.commitmentId, full.dueDate],
+  );
   return r.changes === 0 ? null : { id: r.lastInsertRowId, ...full };
 }
 

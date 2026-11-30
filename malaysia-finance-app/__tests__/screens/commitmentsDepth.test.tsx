@@ -79,6 +79,23 @@ test('the bill popup shows paid and missed cycles by due date', async () => {
   expect(await db.get("SELECT name FROM commitments WHERE name = 'Internet'")).toBeTruthy();
 });
 
+test('changing a monthly due day keeps its already-paid cycle paid', async () => {
+  const db = await freshDb();
+  await bill(db, { name: 'TNB electricity', amount: 3905, day: 1, start: '2026-10-01' });
+  await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (3905, 3, '2026-10-01', 'TNB electricity', 1, '2026-10-01')");
+  await renderWithData(db, <Commitments />);
+  await fireEvent.press(await screen.findByText('TNB electricity'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+  await fireEvent.changeText(screen.getByLabelText('Bill date'), '1');
+  await fireEvent.changeText(screen.getByLabelText('Due date'), '28');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(screen.getByText('Oct paid')).toBeTruthy());
+  await fireEvent.press(screen.getByText('TNB electricity'));
+  expect(screen.getByText('Due 1 Oct 2026')).toBeTruthy();
+  expect(screen.queryByText('Due 28 Oct 2026')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Record payment for 28 Nov 2026' })).toBeEnabled();
+});
+
 test.each([
   ['Delete item, keep payments', 1],
   ['Delete item and payments', 0],
@@ -412,7 +429,9 @@ describe('Bills: editing cannot invent payments (review findings)', () => {
     });
     expect((await billSpending(db)).length).toBe(1);
     expect(screen.queryByText(/overdue/i)).toBeNull();
-    expect(screen.getByText('Due 20 Nov')).toBeTruthy();
+    expect(screen.getByText('Oct paid')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Astro'));
+    expect(screen.getByRole('button', { name: 'Record payment for 20 Nov 2026' })).toBeEnabled();
   });
 });
 

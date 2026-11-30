@@ -36,6 +36,11 @@ export function isBillReleased(schedule: Parameters<typeof billDateForDueDate>[0
 }
 
 export type BillState = 'paused' | 'upcoming' | 'due' | 'overdue' | 'paid' | 'ended';
+
+/** A monthly obligation stays in the same cycle when its due day changes. */
+export function billCycleKey(schedule: Pick<Commitment, 'frequency'>, due: string): string {
+  return (schedule.frequency ?? 'monthly') === 'monthly' ? monthKey(due) : due;
+}
 export type BillStatus = {
   state: BillState;
   /** The due date the state is about (the unpaid one for due/overdue, the next one otherwise). */
@@ -50,7 +55,7 @@ export type BillStatus = {
  */
 export function billStatus(i: { commitment: Commitment; today: string; paidDueDates: Iterable<string> }): BillStatus {
   const { commitment: c, today } = i;
-  const paid = new Set(i.paidDueDates);
+  const paid = new Set([...i.paidDueDates].map((due) => billCycleKey(c, due)));
   // The next due date inside the bill's start and end dates; null once it has ended.
   const next = nextScheduledDue(c, addDays(today, 1));
   const untilNext = next === null ? 0 : daysUntil(next, today);
@@ -61,7 +66,7 @@ export function billStatus(i: { commitment: Commitment; today: string; paidDueDa
   const prevCounts = prev !== null && c.startDate !== null && prev >= c.startDate;
   // Frequent schedules offer the oldest outstanding occurrence in the catch-up window.
   const unpaid = monthly
-    ? prevCounts && !paid.has(prev) ? prev : undefined
+    ? prevCounts && !paid.has(billCycleKey(c, prev)) ? prev : undefined
     : missedDueDates({ ...c, lastAutoDue: null }, today).find((due) => !paid.has(due));
   if (unpaid !== undefined) {
     return unpaid === today
@@ -69,7 +74,7 @@ export function billStatus(i: { commitment: Commitment; today: string; paidDueDa
       : { state: 'overdue', dueDate: unpaid, days: daysUntil(today, unpaid) };
   }
   if (next === null) return { state: 'ended', dueDate: c.endsOn ?? today, days: 0 };
-  if (paid.has(next) || (monthly && prevCounts && monthKey(prev) === monthKey(today))) {
+  if (paid.has(billCycleKey(c, next)) || (monthly && paid.has(monthKey(today)))) {
     return { state: 'paid', dueDate: next, days: untilNext };
   }
   return { state: 'upcoming', dueDate: next, days: untilNext };

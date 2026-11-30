@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
-  applyBillChange, billDateForDueDate, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
+  applyBillChange, billCycleKey, billDateForDueDate, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
 import { nextScheduledDue } from '@/domain/commitments';
@@ -116,11 +116,11 @@ export default function Commitments() {
       const status: BillStatus = loan?.paidOff && item.active ? { ...base, state: 'paused' } : base;
       const canRecord = status.state !== 'paused' && status.state !== 'ended';
       let payableDate = canRecord ? status.dueDate : null;
-      const paid = new Set(paidDates);
-      while (payableDate !== null && paid.has(payableDate)) {
+      const paid = new Set(paidDates.map((due) => billCycleKey(item, due)));
+      while (payableDate !== null && paid.has(billCycleKey(item, payableDate))) {
         payableDate = nextScheduledDue(item, addDays(payableDate, 1));
       }
-      const paidDate = paidDates.filter((date) => date <= status.dueDate).sort().at(-1) ?? null;
+      const paidDate = paidDates.filter((date) => billCycleKey(item, date) <= billCycleKey(item, status.dueDate)).sort().at(-1) ?? null;
       return { item, status, loan, payableDate, paidDate };
     });
     return withStatus.sort((a, b) => {

@@ -77,7 +77,7 @@ describe('expenses with the new fields', () => {
     expect((await listAllExpenses(db)).find((e) => e.id === tagged.id)).toMatchObject({ reliefId: null, reliefAmount: null });
   });
 
-  test('a bill due date can be recorded only once', async () => {
+  test('a monthly bill cycle can be recorded only once even if its due date changes', async () => {
     const cats = await listCategories(db);
     const bill = await addCommitment(db, { name: 'Astro', amount: 8900, dayOfMonth: 5, kind: 'subscription', active: true });
     const base = { amount: 8900, categoryId: cats[2].id, date: '2026-10-05', note: 'Astro', receiptUri: null, commitmentId: bill.id, dueDate: '2026-10-05' };
@@ -85,6 +85,7 @@ describe('expenses with the new fields', () => {
     const second = await addBillExpense(db, { ...base, date: '2026-10-06' });
     expect(first).not.toBeNull();
     expect(second).toBeNull();
+    expect(await addBillExpense(db, { ...base, dueDate: '2026-10-12' })).toBeNull();
     expect((await listAllExpenses(db)).filter((e) => e.commitmentId === bill.id)).toHaveLength(1);
     const next = await addBillExpense(db, { ...base, date: '2026-11-05', dueDate: '2026-11-05' });
     expect(next).not.toBeNull();

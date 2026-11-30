@@ -1,4 +1,4 @@
-import { billEstimate, paidDueDatesFor } from './bills';
+import { billCycleKey, billEstimate, paidDueDatesFor } from './bills';
 import { periodEnd, periodKey, periodStart, DEFAULT_START_DAY } from './budgetPeriod';
 import { dueDatesBetween } from './commitments';
 import type { Sen } from './money';
@@ -44,11 +44,11 @@ export function upcomingBills(commitments: Commitment[], expenses: Expense[], ke
   const out: UpcomingBill[] = [];
   for (const c of commitments) {
     if (!c.active) continue;
-    const paid = new Set(paidDueDatesFor(c.id, expenses));
+    const paid = new Set(paidDueDatesFor(c.id, expenses).map((due) => billCycleKey(c, due)));
     const amount = billEstimate(c, expenses);
     const from = c.startDate !== null && c.startDate > start ? c.startDate : start;
     for (const due of dueDatesBetween(c, from, end)) {
-      if (!paid.has(due)) out.push({ commitmentId: c.id, name: c.name, kind: c.kind, loanType: c.loanType, dueDate: due, amount, variable: c.variable });
+      if (!paid.has(billCycleKey(c, due))) out.push({ commitmentId: c.id, name: c.name, kind: c.kind, loanType: c.loanType, dueDate: due, amount, variable: c.variable });
     }
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name));

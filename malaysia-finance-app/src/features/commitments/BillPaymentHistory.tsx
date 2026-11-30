@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
+import { billCycleKey } from '@/domain/bills';
 import { nextScheduledDue, previousScheduledDue, shiftDue } from '@/domain/commitments';
 import { addDays, longDate, monthKey, shiftMonth } from '@/domain/dates';
 import { formatRM } from '@/domain/money';
@@ -27,6 +28,7 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [upcomingLimit, setUpcomingLimit] = useState(PAGE_SIZE);
   const cycles = new Map<string, Expense | null>();
+  const paidCycles = new Set<string>();
   let lastPaidDue: string | null = null;
   const currentMonth = monthKey(today);
   const cutoff = `${shiftMonth(currentMonth, 2)}-01`;
@@ -34,6 +36,7 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
   for (const expense of expenses) {
     if (expense.commitmentId !== bill.id || expense.dueDate === null) continue;
     cycles.set(expense.dueDate, expense);
+    paidCycles.add(billCycleKey(bill, expense.dueDate));
     if (lastPaidDue === null || expense.dueDate > lastPaidDue) lastPaidDue = expense.dueDate;
   }
 
@@ -45,7 +48,7 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
     let pastCount = 0;
     while (due !== null && due >= from && pastCount <= limit) {
       if (monthKey(due) < currentMonth) pastCount++;
-      if (!cycles.has(due)) cycles.set(due, null);
+      if (!paidCycles.has(billCycleKey(bill, due))) cycles.set(due, null);
       due = shiftDue(bill, due, -1);
     }
   }
@@ -53,7 +56,7 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
   if (bill.active && !paidOff) {
     let due = nextScheduledDue(bill, today);
     while (due !== null && due < cutoff) {
-      if (!cycles.has(due)) cycles.set(due, null);
+      if (!paidCycles.has(billCycleKey(bill, due))) cycles.set(due, null);
       due = nextScheduledDue(bill, addDays(due, 1));
     }
   }

@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { paidDueDatesFor } from '@/domain/bills';
+import { billCycleKey, paidDueDatesFor } from '@/domain/bills';
 import { nextReminderFor } from '@/domain/commitments';
 import { shortDate } from '@/domain/dates';
 import { formatRM } from '@/domain/money';
@@ -71,7 +71,7 @@ async function replaceReminders(commitments: Commitment[], now: Date, leadDays: 
     // Read current privacy for each awaited notification.
     let scheduled = 0;
     for (const c of active) {
-      const paid = new Set(paidDueDatesFor(c.id, expenses));
+      const paid = new Set(paidDueDatesFor(c.id, expenses).map((due) => billCycleKey(c, due)));
       let from = now;
       // The next few due dates, so reminders keep coming if the app is not opened for a while. A due date that
       // is already paid gets no reminder.
@@ -80,7 +80,7 @@ async function replaceReminders(commitments: Commitment[], now: Date, leadDays: 
         if (!next) break;
         const { dueDate, fireAt } = next;
         from = fireAt;
-        if (paid.has(dueDate)) continue;
+        if (paid.has(billCycleKey(c, dueDate))) continue;
         await Notifications.scheduleNotificationAsync({
           content: {
             title: reminderTitle(c.name, leadDays),
