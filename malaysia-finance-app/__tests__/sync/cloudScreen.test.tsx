@@ -179,6 +179,27 @@ test('second device unlocks with the recovery key after a wrong passphrase', asy
 });
 
 /** Puts a ready-made key bundle on the fake server. */
+test('an open unlock screen accepts a passphrase just changed on another device', async () => {
+  const { createKeyBundle, changePassphrase, newDataKey } = jest.requireActual('@/sync/cryptoBox');
+  const key = newDataKey();
+  const { bundle } = createKeyBundle('original passphrase', key, { N: 1024 });
+  const server = fakeServer(bundle);
+  await open(await freshDb());
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'umar@example.com');
+  await fireEvent.press(screen.getByText('Send code'));
+  await fireEvent.changeText(await screen.findByLabelText('Code'), '654321');
+  await fireEvent.press(screen.getByText('Continue'));
+  await screen.findByText('Enter your passphrase');
+
+  await fakeBundle(server, changePassphrase(bundle, key, 'changed passphrase', { N: 1024 }));
+  await fireEvent.changeText(screen.getByLabelText('Passphrase'), 'original passphrase');
+  await fireEvent.press(screen.getByText('Unlock'));
+  await screen.findByText(/does not unlock your data/);
+  await fireEvent.changeText(screen.getByLabelText('Passphrase'), 'changed passphrase');
+  await fireEvent.press(screen.getByText('Unlock'));
+  await screen.findByText('Signed in as umar@example.com');
+});
+
 async function fakeBundle(server: ReturnType<typeof fakeServer>, bundle: unknown) {
   await fetch('https://cloud.test/keys', { method: 'PUT', body: JSON.stringify(bundle) });
   expect(server.bundle).toEqual(bundle);

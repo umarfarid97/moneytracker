@@ -10,7 +10,7 @@ import { clearCloudSession, loadCloudSession, saveCloudSession } from './cloudSe
 import type { CloudSession } from './cloudSessionType';
 import { syncWithCloud } from './cloudSync';
 import { startLiveSync } from './liveSync';
-import { BadBlobError, isKeyBundle, type KeyBundle } from './cryptoBox';
+import { BadBlobError, isKeyBundle } from './cryptoBox';
 import { deviceName } from './deviceName';
 import { DriveAuthError } from './drive';
 import { syncWithDrive } from './driveSync';
@@ -85,7 +85,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const sessionRef = useRef<CloudSession | null>(null);
-  const bundleRef = useRef<KeyBundle | null>(null);
   const lastVersion = useRef<number | null>(null);
   const running = useRef(false);
   const again = useRef(false);
@@ -260,7 +259,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const signOutLocally = useCallback(async () => {
     lastVersion.current = null;
-    bundleRef.current = null;
     await setSession(null);
     setStep('off');
     setProblem(null);
@@ -279,7 +277,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       sendCode: (email) => new CloudApi(CLOUD_API_URL).start(email),
       async confirmCode(email, code) {
         const result = await completeSignIn(new CloudApi(CLOUD_API_URL), email, code, deviceName(), sessionRef.current);
-        bundleRef.current = result.next === 'unlock' ? result.bundle : null;
         await setSession(result.session);
         setProblem(null);
         setStep(result.next);
@@ -290,7 +287,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         // Never replace keys that already exist: that would lock out the data already in the cloud.
         const existing = await api().getKeys();
         if (isKeyBundle(existing)) {
-          bundleRef.current = existing;
           setStep('unlock');
           throw new Error('Keys already exist');
         }
@@ -304,14 +300,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       },
       async unlock(secret) {
         const current = sessionRef.current!;
-        let bundle = bundleRef.current;
-        if (!bundle) {
-          const fetched = await api().getKeys();
-          if (!isKeyBundle(fetched)) {
-            setStep('create');
-            throw new Error('No keys yet');
-          }
-          bundle = bundleRef.current = fetched;
+        // Another device can change the passphrase while this screen is open.
+        const bundle = await api().getKeys();
+        if (!isKeyBundle(bundle)) {
+          setStep('create');
+          throw new Error('No keys yet');
         }
         await setSession(unlockSession(current, bundle, secret));
         setProblem(null);
