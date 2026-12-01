@@ -63,9 +63,13 @@ test('the bill popup shows paid and missed cycles by due date', async () => {
   await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (5800, 3, '2026-09-06', 'Internet', 1, '2026-09-05')");
   await renderWithData(db, <Commitments />);
   await fireEvent.press(await screen.findByText('Internet'));
-  expect(screen.getByText('Past cycles')).toBeTruthy();
   expect(screen.getByText('Current cycle')).toBeTruthy();
-  expect(screen.getByText('Upcoming cycle')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Pay next cycle early' }).props.accessibilityState.expanded).toBe(false);
+  expect(screen.getByRole('button', { name: 'Payment history' }).props.accessibilityState.expanded).toBe(false);
+  expect(screen.queryByText('Due 5 Sep 2026')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Record payment for 5 Nov 2026' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Payment history' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
   expect(screen.getByText('Due 5 Sep 2026')).toBeTruthy();
   expect(screen.getByText('Paid on 6 Sep 2026')).toBeTruthy();
   expect(screen.getByText('Due 5 Oct 2026')).toBeTruthy();
@@ -93,6 +97,7 @@ test('changing a monthly due day keeps its already-paid cycle paid', async () =>
   await fireEvent.press(screen.getByText('TNB electricity'));
   expect(screen.getByText('Due 1 Oct 2026')).toBeTruthy();
   expect(screen.queryByText('Due 28 Oct 2026')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
   expect(screen.getByRole('button', { name: 'Record payment for 28 Nov 2026' })).toBeEnabled();
 });
 
@@ -169,6 +174,7 @@ describe('Bills: mark paid', () => {
     await waitFor(() => expect(screen.getByText('Soon bill')).toBeTruthy());
     await fireEvent.press(screen.getByText('Soon bill'));
     expect(screen.getByRole('button', { name: 'Record payment for 30 Oct 2026' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Record payment for 30 Nov 2026' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(async () => expect((await billSpending(db)).length).toBe(1));
@@ -195,6 +201,7 @@ describe('Bills: mark paid', () => {
     expect(screen.getByRole('button', { name: 'Change settings' })).toBeTruthy();
     expect(screen.queryByLabelText('Amount')).toBeNull();
     expect(screen.queryByLabelText('Name')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
     expect(screen.getByText(/Due .*5 Nov · Paid .*24 Oct/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
@@ -285,6 +292,7 @@ describe('Bills: sheet fields', () => {
     await renderWithData(db, <Commitments />);
     await waitFor(() => expect(screen.getByText('Electricity')).toBeTruthy());
     await fireEvent.press(screen.getByText('Electricity'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
     expect(screen.getByText('This payment is dated before the bill date.')).toBeTruthy();
     expect(screen.getByText(/will count in October 2026 Spending/)).toBeTruthy();
@@ -307,6 +315,7 @@ describe('Bills: sheet fields', () => {
     expect(screen.getByText('Due 5 Nov')).toBeTruthy();
     expect(await db.get('SELECT bill_day_of_month, day_of_month FROM commitments')).toEqual({ bill_day_of_month: 24, day_of_month: 5 });
     await fireEvent.press(screen.getByText('Electricity'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
     expect(screen.getAllByText('Bill date 24 Oct')).toHaveLength(2);
     expect(screen.getByText('Due 5 Nov · Paid 24 Oct')).toBeTruthy();
@@ -431,6 +440,7 @@ describe('Bills: editing cannot invent payments (review findings)', () => {
     expect(screen.queryByText(/overdue/i)).toBeNull();
     expect(screen.getByText('Oct paid')).toBeTruthy();
     await fireEvent.press(screen.getByText('Astro'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     expect(screen.getByRole('button', { name: 'Record payment for 20 Nov 2026' })).toBeEnabled();
   });
 });

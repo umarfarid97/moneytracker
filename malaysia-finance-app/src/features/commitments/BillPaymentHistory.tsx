@@ -8,6 +8,7 @@ import { formatRM } from '@/domain/money';
 import type { Commitment, Expense } from '@/domain/types';
 import { t } from '@/i18n/t';
 import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
 import { radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
@@ -27,6 +28,8 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
   const { c } = useTheme();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [upcomingLimit, setUpcomingLimit] = useState(PAGE_SIZE);
+  const [earlyOpen, setEarlyOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const cycles = new Map<string, Expense | null>();
   const paidCycles = new Set<string>();
   let lastPaidDue: string | null = null;
@@ -78,6 +81,20 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
       <AppText variant="smallStrong" color={c.accent}>{t('bill.historyMore')}</AppText>
     </Pressable>
   );
+  const sectionToggle = (label: string, expanded: boolean, toggle: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }}
+      onPress={toggle} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: c.border }}>
+      <AppText variant="bodyStrong" style={{ flex: 1 }}>{label}</AppText>
+      <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.accent} />
+    </Pressable>
+  );
+  const deletePayment = (payment: Expense) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={t('bill.deletePayment')}
+      onPress={() => onDeletePayment(payment)}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="trash-outline" size={20} color={c.negative} />
+    </Pressable>
+  );
 
   const renderCycle = ([due, payment]: [string, Expense | null], highlighted: boolean) => {
     const canRecord = !payment && bill.active && !paidOff && due < cutoff;
@@ -109,40 +126,62 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
         {payment ? (
           <>
             <AppText variant="smallStrong">{formatRM(payment.amount)}</AppText>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('bill.deletePayment')}
-              onPress={() => onDeletePayment(payment)}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="trash-outline" size={20} color={c.negative} />
-            </Pressable>
+            {deletePayment(payment)}
           </>
         ) : canRecord ? record(due) : null}
       </View>
     );
   };
 
+  const currentCard = ([due, payment]: [string, Expense | null], index: number) => {
+    const canRecord = !payment && bill.active && !paidOff;
+    return (
+      <View key={due} style={{ gap: 8, padding: 14, borderRadius: radius.control, backgroundColor: c.accentSoft }}>
+        {index === 0 ? <AppText variant="bodyStrong">{t('bill.historyCurrent')}</AppText> : null}
+        <AppText variant="small" tone="muted">{t('commitments.dueOn', { date: longDate(due) })}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <AppText variant="kpi">{!payment && bill.variable ? '~' : ''}{formatRM(payment?.amount ?? expectedAmount)}</AppText>
+          {!payment && due <= today ? (
+            <View style={{ backgroundColor: c.warning + '22', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm }}>
+              <AppText variant="smallStrong" tone={due === today ? 'warning' : 'negative'}>
+                {t(due === today ? 'commitments.dueToday' : 'bill.historyMissed')}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+        {payment ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <AppText variant="small" tone="positive">{t('bill.historyPaidOn', { date: longDate(payment.date) })}</AppText>
+            {deletePayment(payment)}
+          </View>
+        ) : canRecord ? (
+          <Button title={t('commitments.recordPayment')} accessibilityLabel={t('bill.recordCycle', { date: longDate(due) })}
+            onPress={() => onRecordPayment(due)} />
+        ) : null}
+      </View>
+    );
+  };
+
   return (
     <View style={{ gap: 14, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
-      {upcoming.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <AppText variant="section">{t('bill.historyUpcoming')}</AppText>
-          {upcoming.slice(0, upcomingLimit).map((cycle) => renderCycle(cycle, true))}
-          {upcoming.length > upcomingLimit ? showMore(() => setUpcomingLimit((value) => value + PAGE_SIZE)) : null}
-        </View>
-      ) : null}
       {current.length > 0 ? (
         <View style={{ gap: 8 }}>
-          <AppText variant="section">{t('bill.historyCurrent')}</AppText>
-          {current.map((cycle) => renderCycle(cycle, true))}
+          {current.map(currentCard)}
         </View>
       ) : null}
-      {past.length > 0 ? (
+      {upcoming.length > 0 ? (
         <View style={{ gap: 4 }}>
-          <AppText variant="section">{t('bill.historyTitle')}</AppText>
-          {past.slice(0, limit).map((cycle) => renderCycle(cycle, false))}
-          {past.length > limit ? showMore(() => setLimit((value) => value + PAGE_SIZE)) : null}
+          {sectionToggle(t(upcoming.some(([, payment]) => !payment) ? 'bill.payNextEarly' : 'bill.historyUpcoming'), earlyOpen, () => setEarlyOpen(!earlyOpen))}
+          {earlyOpen ? upcoming.slice(0, upcomingLimit).map((cycle) => renderCycle(cycle, true)) : null}
+          {earlyOpen && upcoming.length > upcomingLimit ? showMore(() => setUpcomingLimit((value) => value + PAGE_SIZE)) : null}
         </View>
       ) : null}
-      {ordered.length === 0 ? <AppText variant="small" tone="muted">{t('bill.historyEmpty')}</AppText> : null}
+      <View style={{ gap: 4 }}>
+        {sectionToggle(t('bill.historyTitle'), historyOpen, () => setHistoryOpen(!historyOpen))}
+        {historyOpen && past.length === 0 ? <AppText variant="small" tone="muted">{t('bill.historyEmpty')}</AppText> : null}
+        {historyOpen ? past.slice(0, limit).map((cycle) => renderCycle(cycle, false)) : null}
+        {historyOpen && past.length > limit ? showMore(() => setLimit((value) => value + PAGE_SIZE)) : null}
+      </View>
     </View>
   );
 }
