@@ -135,11 +135,6 @@ export default function Home() {
           <AppText variant="kpi" color={balance.left < 0 && !hidden ? '#FFB7B7' : balanceInk}>
             {hidden ? money(0) : balance.left >= 0 ? formatRM(balance.left) : `-${formatRM(-balance.left)}`}
           </AppText>
-          <AppText variant="small" color={balanceSoft}>
-            {balance.extra > 0
-              ? t('home.balanceDetailExtra', { income: money(balance.income), extra: money(balance.extra), spent: money(balance.spent) })
-              : t('home.balanceDetail', { income: money(balance.income), spent: money(balance.spent) })}
-          </AppText>
           {balance.upcoming > 0 ? (
             <AppText variant="small" color={balanceSoft}>
               {t('home.balanceUpcoming', { upcoming: money(balance.upcoming), free: money(Math.max(0, balance.afterBills)) })}

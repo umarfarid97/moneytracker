@@ -204,7 +204,7 @@ describe('Bills: mark paid', () => {
     expect(screen.queryByLabelText('Name')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
-    expect(screen.getByText(/Due .*5 Nov · Paid .*24 Oct/)).toBeTruthy();
+    expect(screen.queryByText(/Due .*5 Nov · Paid .*24 Oct/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Nov paid')).toBeTruthy());
     expect(screen.queryByText('Next due 5 Dec')).toBeNull();
@@ -329,8 +329,8 @@ describe('Bills: sheet fields', () => {
     await fireEvent.press(screen.getByText('Electricity'));
     await fireEvent.press(screen.getByRole('button', { name: 'Pay next cycle early' }));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
-    expect(screen.getByText('Bill date 24 Oct')).toBeTruthy();
-    expect(screen.getByText('Due 5 Nov · Paid 24 Oct')).toBeTruthy();
+    expect(screen.queryByText('Bill date 24 Oct')).toBeNull();
+    expect(screen.queryByText('Due 5 Nov · Paid 24 Oct')).toBeNull();
     expect(screen.getByText('This payment will count in October 2026 Spending and mark the bill due in November 2026 as paid.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Nov paid')).toBeTruthy());
@@ -479,7 +479,7 @@ describe('Bills: fixed or changes monthly', () => {
     expect(screen.getByText('Due 28 Oct')).toBeTruthy();
   });
 
-  test('paying a variable bill starts empty, shows the last amount, and the total follows it', async () => {
+  test('paying a variable bill starts empty and the total follows the last payment', async () => {
     const db = await freshDb();
     await bill(db, { name: 'TNB', amount: 15000, day: 24, start: '2026-09-01', variable: 1 });
     await db.run("INSERT INTO expenses (amount, category_id, date, note, commitment_id, due_date) VALUES (13240, 3, '2026-09-24', 'TNB', 1, '2026-09-24')");
@@ -488,7 +488,7 @@ describe('Bills: fixed or changes monthly', () => {
     expect(screen.getByTestId('commitments-total').props.children).toBe('RM 132.40');
     await fireEvent.press(screen.getByText('TNB'));
     await fireEvent.press(screen.getAllByRole('button', { name: /^Record payment for/ })[0]);
-    expect(screen.getByText("Enter this month's TNB amount. Last paid RM 132.40.")).toBeTruthy();
+    expect(screen.queryByText("Enter this month's TNB amount. Last paid RM 132.40.")).toBeNull();
     expect(screen.getByLabelText('Amount').props.value).toBe('');
     await fireEvent.changeText(screen.getByLabelText('Amount'), '171.05');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));

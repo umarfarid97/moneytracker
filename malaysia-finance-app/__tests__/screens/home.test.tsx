@@ -103,10 +103,10 @@ describe('Home balance left', () => {
     await waitFor(() => expect(screen.getByText('Balance left this month')).toBeTruthy());
     expect(screen.queryByText('RM 4,700.00')).toBeNull();
     expect(screen.getByText('RM ••••')).toBeTruthy();
-    expect(screen.getByText('Take-home RM •••• - spent RM ••••')).toBeTruthy();
+    expect(screen.queryByText('Take-home RM •••• - spent RM ••••')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Show balance' }));
     expect(screen.getByText('RM 4,700.00')).toBeTruthy();
-    expect(screen.getByText('Take-home RM 5,000.00 - spent RM 300.00')).toBeTruthy();
+    expect(screen.queryByText('Take-home RM 5,000.00 - spent RM 300.00')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Hide balance' }));
     expect(screen.queryByText('RM 4,700.00')).toBeNull();
   });

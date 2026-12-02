@@ -6,7 +6,7 @@ import { FlatList, Platform, Pressable, TextInput, View, type TextStyle } from '
 import { LATEST_TAX_YEAR } from '@/data/tax';
 import { addDays, dayLabel, dayMonth, longDate, monthKey, monthLabel, shiftMonth } from '@/domain/dates';
 import { periodEnd, periodKey, periodLabel, periodStart } from '@/domain/budgetPeriod';
-import { billEstimate, lastPaidFor } from '@/domain/bills';
+import { billEstimate } from '@/domain/bills';
 import { loanBalance, nextPayment } from '@/domain/loanTracker';
 import { formatRM } from '@/domain/money';
 import { brandForBill, brandForNote } from '@/domain/brandLookup';
@@ -393,7 +393,6 @@ export default function Spending() {
         key={`pay-${pay.nonce}`}
         visible={pay.bill !== null}
         bill={pay.bill?.commitment ?? null}
-        lastPaid={pay.bill ? lastPaidFor(pay.bill.commitment.id, expenses) : null}
         suggested={pay.bill ? nextPayment(pay.bill.commitment, loanBalance(pay.bill.commitment, expenses)) : null}
         dueDate={pay.bill?.dueDate ?? null}
         today={today}

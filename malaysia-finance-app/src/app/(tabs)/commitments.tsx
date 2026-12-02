@@ -410,7 +410,6 @@ export default function Commitments() {
         key={`pay-${pay.nonce}`}
         visible={pay.open}
         bill={pay.bill}
-        lastPaid={pay.bill ? lastPaidFor(pay.bill.id, expenses) : null}
         suggested={pay.bill ? nextPayment(pay.bill, loanBalance(pay.bill, expenses)) : null}
         dueDate={pay.dueDate}
         today={today}
