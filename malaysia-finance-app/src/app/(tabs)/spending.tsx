@@ -62,22 +62,25 @@ const PendingRow = memo(function PendingRow({ bill, amount, today, onPay }: { bi
   const { commitment: item, dueDate, overdue } = bill;
   const brand = brandForBill(item.name, item.kind, item.loanType);
   const dueToday = dueDate === today;
-  const accent = overdue ? c.negative : dueToday ? c.warning : c.muted;
+  const accent = overdue ? c.negative : dueToday ? c.warning : c.accent;
+  const upcoming = !overdue && !dueToday;
   const status = t(overdue ? 'spending.pendingLate' : dueToday ? 'commitments.dueToday' : 'spending.pendingUpcoming');
   return (
     <Pressable testID="pending-row" accessibilityRole="button"
       accessibilityLabel={t('spending.recordCycle', { name: item.name, date: longDate(dueDate), status })}
       onPress={() => onPay(bill)}
       style={{
-        backgroundColor: c.surface, borderRadius: radius.control + 2, paddingHorizontal: 12, paddingVertical: 8, minHeight: 58,
+        backgroundColor: upcoming ? c.accentSoft : c.surface, borderRadius: radius.control + 2, paddingHorizontal: 12, paddingVertical: 8, minHeight: 58,
         flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1,
-        borderStyle: overdue || dueToday ? 'solid' : 'dashed', borderColor: overdue || dueToday ? accent : c.control,
+        borderColor: upcoming ? c.accent + '66' : accent, borderLeftWidth: 3, borderLeftColor: accent,
       }}
     >
       {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon="time-outline" color={accent} size={34} />}
       <View style={{ flex: 1, gap: 3 }}>
         <AppText testID="pending-name" variant="bodyStrong" numberOfLines={1}>{item.name}</AppText>
-        <AppText variant="smallStrong" color={accent}>{status}</AppText>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: upcoming ? c.accent : accent + '22', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
+          <AppText variant="smallStrong" color={upcoming ? c.onAccent : accent}>{status}</AppText>
+        </View>
       </View>
       <AppText variant="bodyStrong" tone="muted">{item.variable ? '~' : ''}{formatRM(amount)}</AppText>
       <Ionicons name="chevron-forward" size={18} color={accent} accessible={false} />
