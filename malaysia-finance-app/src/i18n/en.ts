@@ -83,6 +83,7 @@ export const en = {
   'budget.title': 'Budget',
   'budget.month': 'Monthly budget',
   'budget.copyLast': 'Copy last month',
+  'budget.carryForward': 'Limits carry forward. Leave a category blank to stop its limit from this cycle onward.',
   'budget.amounts': 'Budget amounts',
   'budget.edit': 'Edit budgets',
   'budget.notSet': 'Not set',

@@ -5,7 +5,8 @@ import { listCategories, deleteCategory } from '@/db/repos/categories';
 import {
   addExpense, updateExpense, deleteExpense, listExpensesByDate, listExpensesByMonth,
 } from '@/db/repos/expenses';
-import { setBudget, listBudgets } from '@/db/repos/budgets';
+import { deleteBudget, listBudgetChanges, setBudget, listBudgets } from '@/db/repos/budgets';
+import { budgetsForPeriod } from '@/domain/budget';
 import { addCommitment, listCommitments, updateCommitment, deleteCommitment } from '@/db/repos/commitments';
 import { addReliefClaim, listReliefClaims, deleteReliefClaim } from '@/db/repos/reliefClaims';
 import { getProfile, saveProfile } from '@/db/repos/profile';
@@ -18,6 +19,21 @@ beforeEach(async () => {
 });
 
 const version = async () => (await db.get<{ user_version: number }>('PRAGMA user_version'))!.user_version;
+
+test('budget changes carry through empty cycles and an explicit clear stops the limit', async () => {
+  await setBudget(db, { categoryId: 1, month: '2026-09', limit: 60000 });
+  expect(budgetsForPeriod(await listBudgetChanges(db), '2026-12')).toEqual([
+    { categoryId: 1, month: '2026-12', limit: 60000 },
+  ]);
+  await deleteBudget(db, 1, '2026-10');
+  const cleared = await listBudgetChanges(db);
+  expect(budgetsForPeriod(cleared, '2026-09')).toHaveLength(1);
+  expect(budgetsForPeriod(cleared, '2026-12')).toEqual([]);
+  await setBudget(db, { categoryId: 1, month: '2026-10', limit: 0 });
+  expect(budgetsForPeriod(await listBudgetChanges(db), '2026-12')).toEqual([
+    { categoryId: 1, month: '2026-12', limit: 0 },
+  ]);
+});
 
 test('retiring demo data preserves real payments and profile edits', async () => {
   const bill = await db.run("INSERT INTO commitments (name, amount, day_of_month, kind, uid) VALUES ('Sample', 100, 15, 'bill', 'demo-bill')");

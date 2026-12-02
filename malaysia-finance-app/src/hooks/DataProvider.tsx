@@ -6,7 +6,7 @@ import { openDb } from '@/db/client';
 import {
   addCategory, deleteCategory, listCategories, renameCategory, setCategoryIcon,
 } from '@/db/repos/categories';
-import { deleteBudget, listAllBudgets, setBudget } from '@/db/repos/budgets';
+import { deleteBudget, listBudgetChanges, setBudget } from '@/db/repos/budgets';
 import {
   addCommitment, deleteCommitment, listCommitments, updateCommitment,
 } from '@/db/repos/commitments';
@@ -49,7 +49,7 @@ import type { NewSavingsAccount, SavingsAccount } from '@/domain/savings';
 import {
   withCommitmentDefaults, withExpenseDefaults,
   type PaymentKind, type PaymentMethod,
-  type Budget, type Category, type Commitment, type Expense, type NewCommitment, type NewExpense,
+  type Budget, type BudgetChange, type Category, type Commitment, type Expense, type NewCommitment, type NewExpense,
   type Profile, type ReliefClaim,
 } from '@/domain/types';
 import { makeOptimisticOps, type CollectionOps } from './optimistic';
@@ -105,9 +105,9 @@ export type DataContextValue = {
   payBill: (c: Commitment, dueDate: string, opts: { amount: Sen; date: string; paymentMethodId?: number | null; receiptUri?: string | null }) => Promise<Expense | null>;
   /** Records the spending for every due date up to today of bills set to record automatically; returns how many. */
   runAutoRecord: (today: string) => Promise<number>;
-  budgets: Budget[];
+  budgets: BudgetChange[];
   /** Latest budgets, readable inside async callbacks without a stale closure. */
-  getBudgets: () => Budget[];
+  getBudgets: () => BudgetChange[];
   setBudget: (b: Budget) => Promise<void>;
   removeBudget: (categoryId: number, month: string) => Promise<void>;
   commitments: Commitment[];
@@ -162,7 +162,7 @@ export function useData(): DataContextValue {
 }
 
 type Loaded = {
-  categories: Category[]; expenses: Expense[]; budgets: Budget[];
+  categories: Category[]; expenses: Expense[]; budgets: BudgetChange[];
   commitments: Commitment[]; reliefClaims: ReliefClaim[]; profile: Profile; paymentMethods: PaymentMethod[];
   retirementEntries: RetirementEntry[]; givingRecords: GivingRecord[]; savingsAccounts: SavingsAccount[];
   owedEntries: OwedEntry[]; owedProjects: OwedProject[]; incomeRules: IncomeRule[]; incomeEntries: IncomeEntry[];
@@ -175,7 +175,7 @@ async function loadAll(db: Db): Promise<Loaded> {
     categories, expenses, budgets, commitments, reliefClaims, profile, paymentMethods,
     retirementEntries, givingRecords, savingsAccounts, owedEntries, owedProjects, incomeRules, incomeEntries, homeLayoutRaw, themeRaw, appearanceRaw, themeAt,
   ] = await Promise.all([
-    listCategories(db), listAllExpenses(db), listAllBudgets(db),
+    listCategories(db), listAllExpenses(db), listBudgetChanges(db),
     listCommitments(db), listAllReliefClaims(db), getProfile(db), listPaymentMethods(db),
     listRetirementEntries(db), listGivingRecords(db), listSavingsAccounts(db),
     listOwedEntries(db), listOwedProjects(db), listIncomeRules(db), listIncomeEntries(db),
@@ -203,7 +203,7 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
 
   const [categories, setCategories] = useSyncedState<Category[]>([]);
   const [expenses, setExpenses, expensesRef] = useSyncedState<Expense[]>([]);
-  const [budgets, setBudgets, budgetsRef] = useSyncedState<Budget[]>([]);
+  const [budgets, setBudgets, budgetsRef] = useSyncedState<BudgetChange[]>([]);
   const [commitments, setCommitments, commitmentsRef] = useSyncedState<Commitment[]>([]);
   const [reliefClaims, setReliefClaims, claimsRef] = useSyncedState<ReliefClaim[]>([]);
   const [profile, setProfile, profileRef] = useSyncedState<Profile | null>(null);
@@ -460,7 +460,10 @@ export function DataProvider({ db: injected, children }: { db?: Db; children: Re
       },
       async removeBudget(categoryId, month) {
         const before = budgetsRef.current;
-        setBudgets((prev) => prev.filter((x) => !(x.categoryId === categoryId && x.month === month)));
+        setBudgets((prev) => [
+          ...prev.filter((x) => !(x.categoryId === categoryId && x.month === month)),
+          { categoryId, month, limit: null },
+        ]);
         try {
           await deleteBudget(db, categoryId, month);
         } catch (e) {

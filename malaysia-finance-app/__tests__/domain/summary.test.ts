@@ -108,7 +108,9 @@ describe('budgetAlert', () => {
   test('stays quiet while still on track, or when the category has no budget this month', () => {
     expect(budgetAlert({ ...base, expenses: [], amount: 1000 })).toBeNull();
     expect(budgetAlert({ ...base, categoryId: 2, expenses: [], amount: 99999 })).toBeNull();
-    expect(budgetAlert({ ...base, date: '2026-11-02', expenses: [], amount: 99999 })).toBeNull();
+    expect(budgetAlert({ ...base, date: '2026-11-02', expenses: [], amount: 99999 })).toEqual({
+      limit: 10000, spent: 99999, status: 'over',
+    });
   });
 
   test('only counts spending in the same category and month', () => {

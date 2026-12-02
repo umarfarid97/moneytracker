@@ -45,6 +45,7 @@ export function withExpenseDefaults(input: NewExpense): Omit<Expense, 'id'> {
 }
 
 export type Budget = { categoryId: number; month: string; limit: Sen };
+export type BudgetChange = Omit<Budget, 'limit'> & { limit: Sen | null };
 export type CommitmentFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type CommitmentKind = 'bill' | 'loan' | 'subscription';
 export type LoanType = 'home' | 'car' | 'ptptn' | 'personal' | 'bnpl' | 'installment';

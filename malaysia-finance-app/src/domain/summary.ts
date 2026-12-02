@@ -1,8 +1,8 @@
-import { categoryStatus, todayLeft, type Status } from './budget';
+import { budgetsForPeriod, categoryStatus, todayLeft, type Status } from './budget';
 import { daysLeftInPeriod, DEFAULT_START_DAY, periodKey } from './budgetPeriod';
 import { monthKey } from './dates';
 import type { Sen } from './money';
-import type { Budget, Category, Expense } from './types';
+import type { BudgetChange, Category, Expense } from './types';
 
 export type BudgetTile = {
   categoryId: number;
@@ -37,7 +37,7 @@ export function monthSpent(expenses: Expense[], month: string): Sen {
 export function buildHome(i: {
   categories: Category[];
   expenses: Expense[];
-  budgets: Budget[];
+  budgets: BudgetChange[];
   today: string;
   /** Day the budget period starts (see budgetPeriod); 1 is the calendar month. */
   startDay?: number;
@@ -45,7 +45,7 @@ export function buildHome(i: {
   const startDay = i.startDay ?? DEFAULT_START_DAY;
   const month = periodKey(i.today, startDay);
   const monthExpenses = i.expenses.filter((e) => periodKey(e.date, startDay) === month);
-  const limits = new Map(i.budgets.filter((b) => b.month === month).map((b) => [b.categoryId, b.limit]));
+  const limits = new Map(budgetsForPeriod(i.budgets, month).map((b) => [b.categoryId, b.limit]));
 
   const tiles: Tile[] = i.categories.map((c) => {
     const spent = sum(monthExpenses.filter((e) => e.categoryId === c.id));
@@ -98,7 +98,7 @@ export type BudgetAlert = { status: 'tight' | 'over'; spent: Sen; limit: Sen };
  */
 export function budgetAlert(i: {
   expenses: Expense[];
-  budgets: Budget[];
+  budgets: BudgetChange[];
   categoryId: number;
   date: string;
   amount: Sen;
@@ -106,7 +106,7 @@ export function budgetAlert(i: {
 }): BudgetAlert | null {
   const startDay = i.startDay ?? DEFAULT_START_DAY;
   const month = periodKey(i.date, startDay);
-  const budget = i.budgets.find((b) => b.categoryId === i.categoryId && b.month === month);
+  const budget = budgetsForPeriod(i.budgets, month).find((b) => b.categoryId === i.categoryId);
   if (!budget) return null;
   const spent = sum(i.expenses.filter((e) => e.categoryId === i.categoryId && periodKey(e.date, startDay) === month));
   const before = categoryStatus(spent, budget.limit).status;

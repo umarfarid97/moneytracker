@@ -89,6 +89,7 @@ export default function BudgetEdit() {
       <View style={{ gap: 4 }}>
         <AppText variant="title">{t('budget.edit')}</AppText>
         <AppText variant="bodyStrong" tone="muted">{periodLabel(month, startDay)}</AppText>
+        <AppText variant="small" tone="muted">{t('budget.carryForward')}</AppText>
       </View>
       <Card style={{ gap: 4 }}>
         <AppText variant="small" tone="muted">{t('budget.month')}</AppText>

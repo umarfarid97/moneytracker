@@ -83,6 +83,7 @@ export const ms: Record<StringKey, string> = {
   'budget.title': 'Bajet',
   'budget.month': 'Bajet bulanan',
   'budget.copyLast': 'Salin bulan lepas',
+  'budget.carryForward': 'Had dibawa ke kitaran seterusnya. Kosongkan kategori untuk menghentikan hadnya mulai kitaran ini.',
   'budget.amounts': 'Jumlah bajet',
   'budget.edit': 'Ubah bajet',
   'budget.notSet': 'Belum ditetapkan',

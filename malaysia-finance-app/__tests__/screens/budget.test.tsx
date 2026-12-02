@@ -98,6 +98,7 @@ describe('Budget', () => {
     await setBudgetRow(db, CAT.Transport, '2026-10', 35000);
     await renderWithData(db, <BudgetEdit />);
     await waitFor(() => expect(screen.getByLabelText('Transport').props.value).toBe('350.00'));
+    expect(screen.getByLabelText('Makan').props.value).toBe('500.00');
     await fireEvent.press(screen.getByRole('button', { name: 'Copy last month' }));
     await waitFor(() => expect(screen.getByLabelText('Makan').props.value).toBe('500.00'));
     expect(screen.getByLabelText('Transport').props.value).toBe('350.00');

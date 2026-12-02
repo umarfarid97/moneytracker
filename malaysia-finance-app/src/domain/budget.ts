@@ -1,4 +1,5 @@
 import type { Sen } from './money';
+import type { Budget, BudgetChange } from './types';
 
 export type Status = 'on-track' | 'tight' | 'over';
 
@@ -29,4 +30,15 @@ export function todayLeft(i: {
   const leftAtStartOfDay = i.monthLimit - (i.monthSpent - i.todaySpent);
   const perDay = dailyAllowance(leftAtStartOfDay, i.daysLeft);
   return { perDay, left: perDay - i.todaySpent };
+}
+/** Limits take effect in their cycle and carry into later cycles until edited or cleared. */
+export function budgetsForPeriod(changes: BudgetChange[], month: string): Budget[] {
+  const latest = new Map<number, BudgetChange>();
+  for (const change of changes) {
+    const previous = latest.get(change.categoryId);
+    if (change.month <= month && (!previous || change.month > previous.month)) {
+      latest.set(change.categoryId, change);
+    }
+  }
+  return [...latest.values()].flatMap(({ categoryId, limit }) => limit === null ? [] : [{ categoryId, month, limit }]);
 }
