@@ -203,7 +203,9 @@ export default function Commitments() {
     const badgeColor = overdue ? c.negative : c.warning;
     const urgent = overdue || dueToday || dueSoon;
     const emphasized = urgent || paid || status.state === 'upcoming';
-    const dateDetail = overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
+    const dateDetail = overdue || (dueSoon && status.days > 1)
+      ? t('commitments.dueOn', { date: dayMonth(status.dueDate) })
+      : null;
     return (
       <PressableScale
         accessibilityRole="button"
