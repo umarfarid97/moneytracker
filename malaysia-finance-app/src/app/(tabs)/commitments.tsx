@@ -1,3 +1,4 @@
+import { RecurringIconBadge } from '@/ui/RecurringIconBadge';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -219,10 +220,12 @@ export default function Commitments() {
           gap: 8,
         }, elevation(scheme)]}
       >
-        {brand ? (
+        {customIcon ? (
+          <RecurringIconBadge icon={customIcon} />
+        ) : brand ? (
           <BrandBadge {...brand} size={42} testID={`brand-${brand.id}`} />
         ) : (
-          <IconBadge icon={customIcon ?? (item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon)} color={KIND_LOOK[item.kind].color} size={42} />
+          <IconBadge icon={item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon} color={KIND_LOOK[item.kind].color} size={42} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
           <AppText testID="commitment-name" variant="bodyStrong" numberOfLines={1}>

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { RecurringIconBadge } from '@/ui/RecurringIconBadge';
 import { IconPicker } from '@/ui/IconPicker';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, TextInput, View, type TextStyle } from 'react-native';
@@ -490,7 +491,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         {divider}
         <SelectRow grouped label={t('commitments.icon')}
           value={pickedIcon ? t('categories.iconOption', { name: pickedIcon.replace(/-outline$/, '').replace(/-/g, ' ') }) : t('commitments.iconAutomatic')}
-          leading={pickedIcon ? <Ionicons name={pickedIcon} size={18} color={c.accent} /> : null}
+          leading={pickedIcon ? <RecurringIconBadge icon={pickedIcon} size={24} /> : null}
           open={iconPicker} onPress={() => setIconPicker(true)} />
         {!isLoan ? (
           <>
@@ -669,6 +670,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         )}
       </Sheet>
       <IconPicker visible={visible && iconPicker} selected={pickedIcon}
+        renderIcon={(option) => <RecurringIconBadge icon={option} size={30} />}
         onPick={(value) => { setIcon(value); setIconPicker(false); }}
         onAutomatic={() => { setIcon(null); setIconPicker(false); }}
         onClose={() => setIconPicker(false)} />

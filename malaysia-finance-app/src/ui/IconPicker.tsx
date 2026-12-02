@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 import { Button } from './Button';
@@ -13,6 +14,7 @@ type Props = {
   selected?: string;
   onPick: (icon: IconName) => void;
   onClose: () => void;
+  renderIcon?: (icon: IconName, selected: boolean) => ReactNode;
   onAutomatic?: () => void;
 };
 
@@ -20,7 +22,7 @@ type Props = {
 const spoken = (icon: string) => icon.replace(/-outline$/, '').replace(/-/g, ' ');
 
 /** Bottom sheet with a grid of line icons to choose from. Picking one closes it. */
-export function IconPicker({ visible, selected, onPick, onClose, onAutomatic }: Props) {
+export function IconPicker({ visible, selected, onPick, onClose, onAutomatic, renderIcon }: Props) {
   const { c } = useTheme();
   return (
     <Sheet visible={visible} title={t('categories.icon')} onClose={onClose}>
@@ -45,7 +47,7 @@ export function IconPicker({ visible, selected, onPick, onClose, onAutomatic }: 
                   borderColor: c.accent,
                 }}
               >
-                <Ionicons name={icon} size={24} color={on ? c.accent : c.text} />
+                {renderIcon ? renderIcon(icon, on) : <Ionicons name={icon} size={24} color={on ? c.accent : c.text} />}
               </PressableScale>
             </View>
           );

@@ -1,3 +1,4 @@
+import { RecurringIconBadge } from '@/ui/RecurringIconBadge';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
@@ -76,7 +77,13 @@ const PendingRow = memo(function PendingRow({ bill, amount, today, onPay }: { bi
         borderColor: upcoming ? c.accent + '66' : accent, borderLeftWidth: 3, borderLeftColor: accent,
       }}
     >
-      {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon={customIcon ?? 'time-outline'} color={accent} size={34} />}
+      {customIcon ? (
+        <RecurringIconBadge icon={customIcon} size={34} />
+      ) : brand ? (
+        <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} />
+      ) : (
+        <IconBadge icon="time-outline" color={accent} size={34} />
+      )}
       <View style={{ flex: 1, gap: 3 }}>
         <AppText testID="pending-name" variant="bodyStrong" numberOfLines={1}>{item.name}</AppText>
         <View style={{ alignSelf: 'flex-start', backgroundColor: upcoming ? c.accent : accent + '22', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
