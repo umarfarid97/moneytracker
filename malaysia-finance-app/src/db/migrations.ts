@@ -194,6 +194,7 @@ export const MIGRATIONS: string[] = [
   SELECT 'Subscription', 'repeat-outline', (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories), 'cat-Subscription', 0
   WHERE NOT EXISTS (SELECT 1 FROM categories WHERE lower(trim(name)) IN ('subscription', 'subscriptions', 'langganan'));
   `,
+  'ALTER TABLE commitments ADD COLUMN icon TEXT;',
 ];
 
 function projectsMigration(): string {

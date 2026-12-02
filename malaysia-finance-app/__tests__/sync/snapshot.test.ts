@@ -36,12 +36,12 @@ test('a yearly schedule and its bill lead time survive backup and sync', async (
   });
 });
 
-test('existing bills keep the same due day and default to monthly after upgrade', async () => {
+test('existing bills keep their schedule and use automatic icons after upgrade', async () => {
   const db = await createTestDb();
   await migrate(db, MIGRATIONS.slice(0, -1));
   await db.run("INSERT INTO commitments (name, amount, day_of_month, kind) VALUES ('Old bill', 6000, 19, 'bill')");
   await migrate(db);
-  expect((await listCommitments(db))[0]).toMatchObject({ frequency: 'monthly', dayOfMonth: 19 });
+  expect((await listCommitments(db))[0]).toMatchObject({ frequency: 'monthly', dayOfMonth: 19, icon: null });
 });
 
 describe('receipt reference import boundary', () => {

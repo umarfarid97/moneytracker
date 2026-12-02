@@ -38,7 +38,7 @@ import { IconBadge } from '@/ui/IconBadge';
 import { Screen } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { SwipeRow } from '@/ui/SwipeRow';
-import { categoryLook, cardRadius, categoryTint, controlHeight, elevation, fontFamily, marineGradient, radius, space, statusStyle } from '@/ui/theme';
+import { CATEGORY_ICONS, categoryLook, cardRadius, categoryTint, controlHeight, elevation, fontFamily, marineGradient, radius, space, statusStyle } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
 type Item =
@@ -60,7 +60,8 @@ const rangeLabel = (key: string, startDay: number) =>
 const PendingRow = memo(function PendingRow({ bill, amount, today, onPay }: { bill: PendingBill; amount: number; today: string; onPay: (b: PendingBill) => void }) {
   const { c } = useTheme();
   const { commitment: item, dueDate, overdue } = bill;
-  const brand = brandForBill(item.name, item.kind, item.loanType);
+  const customIcon = CATEGORY_ICONS.find((icon) => icon === item.icon);
+  const brand = customIcon ? null : brandForBill(item.name, item.kind, item.loanType);
   const dueToday = dueDate === today;
   const accent = overdue ? c.negative : dueToday ? c.warning : c.accent;
   const upcoming = !overdue && !dueToday;
@@ -75,7 +76,7 @@ const PendingRow = memo(function PendingRow({ bill, amount, today, onPay }: { bi
         borderColor: upcoming ? c.accent + '66' : accent, borderLeftWidth: 3, borderLeftColor: accent,
       }}
     >
-      {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon="time-outline" color={accent} size={34} />}
+      {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon={customIcon ?? 'time-outline'} color={accent} size={34} />}
       <View style={{ flex: 1, gap: 3 }}>
         <AppText testID="pending-name" variant="bodyStrong" numberOfLines={1}>{item.name}</AppText>
         <View style={{ alignSelf: 'flex-start', backgroundColor: upcoming ? c.accent : accent + '22', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>

@@ -288,6 +288,8 @@ export const ms: Record<StringKey, string> = {
   'categories.addNew': 'Tambah baharu',
   'categories.usePreset': 'Guna {name}',
   'categories.rename': 'Namakan semula',
+  'commitments.icon': 'Ikon',
+  'commitments.iconAutomatic': 'Automatik',
   'categories.icon': 'Pilih ikon',
   'categories.iconFor': 'Tukar ikon untuk {name}',
   'categories.iconOption': 'Ikon {name}',

@@ -34,7 +34,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Screen } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
-import { elevation, marineGradient, radius } from '@/ui/theme';
+import { CATEGORY_ICONS, elevation, marineGradient, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { Toggle } from '@/ui/Toggle';
 
@@ -190,6 +190,8 @@ export default function Commitments() {
     const label = loan?.paidOff ? t('loans.paidOff') : startsLater
       ? t('bill.starts', { date: dayMonth(startsOn) })
       : statusLabel(status, paidDate, item.frequency);
+    const customIcon = CATEGORY_ICONS.find((icon) => icon === item.icon);
+    const brand = customIcon ? null : brandOf(item);
     const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
     const overdue = status.state === 'overdue';
     const dueToday = status.state === 'due';
@@ -217,10 +219,10 @@ export default function Commitments() {
           gap: 8,
         }, elevation(scheme)]}
       >
-        {brandOf(item) ? (
-          <BrandBadge {...brandOf(item)!} size={42} testID={`brand-${brandOf(item)!.id}`} />
+        {brand ? (
+          <BrandBadge {...brand} size={42} testID={`brand-${brand.id}`} />
         ) : (
-          <IconBadge icon={item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon} color={KIND_LOOK[item.kind].color} size={42} />
+          <IconBadge icon={customIcon ?? (item.kind === 'loan' ? LOAN_ICON[item.loanType ?? 'personal'] : KIND_LOOK[item.kind].icon)} color={KIND_LOOK[item.kind].color} size={42} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
           <AppText testID="commitment-name" variant="bodyStrong" numberOfLines={1}>

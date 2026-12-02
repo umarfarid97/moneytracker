@@ -1,3 +1,4 @@
+import { applySnapshot, exportSnapshot } from '@/sync/snapshot';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Commitments from '@/app/(tabs)/commitments';
 import { BillsSync } from '@/features/commitments/BillsSync';
@@ -513,3 +514,27 @@ describe('Bills: fixed or changes monthly', () => {
   });
 });
 
+test('a recurring item can override its automatic icon and restore it', async () => {
+  const db = await freshDb();
+  await bill(db, { name: 'Unifi', amount: 4900, day: 28 });
+  await renderWithData(db, <Commitments />);
+  await waitFor(() => expect(screen.getByTestId('brand-unifi', { includeHiddenElements: true })).toBeTruthy());
+  await fireEvent.press(screen.getByText('Unifi'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Icon' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'home icon' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(screen.queryByTestId('brand-unifi', { includeHiddenElements: true })).toBeNull());
+  expect(screen.getByText('home-outline', { includeHiddenElements: true })).toBeTruthy();
+  expect(await db.get('SELECT icon FROM commitments')).toEqual({ icon: 'home-outline' });
+  const otherDevice = await freshDb();
+  await applySnapshot(otherDevice, await exportSnapshot(db));
+  expect(await otherDevice.get('SELECT icon FROM commitments')).toEqual({ icon: 'home-outline' });
+  await fireEvent.press(screen.getByText('Unifi'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change settings' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Icon' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Automatic' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(screen.getByTestId('brand-unifi', { includeHiddenElements: true })).toBeTruthy());
+  expect(await db.get('SELECT icon FROM commitments')).toEqual({ icon: null });
+});

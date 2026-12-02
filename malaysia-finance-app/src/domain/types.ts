@@ -60,6 +60,7 @@ export type Commitment = {
   frequency?: CommitmentFrequency;
   dueMonth?: number | null;
   billLeadDays?: number | null;
+  icon?: string | null;
   /** Monthly statement day, independent of the payment due day. */
   billDayOfMonth: number | null;
   kind: CommitmentKind;

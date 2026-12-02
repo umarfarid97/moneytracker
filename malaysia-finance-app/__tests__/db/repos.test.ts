@@ -74,7 +74,7 @@ describe('migrate', () => {
 
   test('adds Subscription to an existing database without duplicating its Loan category', async () => {
     const old = await createTestDb();
-    await migrate(old, MIGRATIONS.slice(0, -1));
+    await migrate(old, MIGRATIONS.slice(0, 22));
     await old.run("INSERT INTO categories (name, icon, sort_order) VALUES ('Loan', 'cash-outline', 12)");
     const loan = (await listCategories(old)).find((category) => category.name === 'Loan');
     await migrate(old);

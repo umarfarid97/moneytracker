@@ -304,6 +304,8 @@ export const en = {
   'categories.addNew': 'Add new',
   'categories.usePreset': 'Use {name}',
   'categories.rename': 'Rename',
+  'commitments.icon': 'Icon',
+  'commitments.iconAutomatic': 'Automatic',
   'categories.icon': 'Choose an icon',
   'categories.iconFor': 'Change icon for {name}',
   'categories.iconOption': '{name} icon',

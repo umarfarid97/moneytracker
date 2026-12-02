@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { IconPicker } from '@/ui/IconPicker';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, TextInput, View, type TextStyle } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
@@ -25,7 +26,7 @@ import { MethodBadge } from '@/ui/MethodBadge';
 import { ReliefPicker } from '@/ui/ReliefPicker';
 import { PressableScale } from '@/ui/PressableScale';
 import { Sheet } from '@/ui/Sheet';
-import { categoryLook, formRow, fontFamily, radius } from '@/ui/theme';
+import { CATEGORY_ICONS, categoryLook, formRow, fontFamily, radius } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 import { sanitizeNumber } from '@/ui/numeric';
 import { Toggle } from '@/ui/Toggle';
@@ -126,6 +127,9 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
   const { data: methods } = usePaymentMethods();
   const reliefs = useMemo(() => resolveTaxData(Number(today.slice(0, 4))).data.reliefs, [today]);
 
+  const [icon, setIcon] = useState(existing?.icon ?? null);
+  const [iconPicker, setIconPicker] = useState(false);
+  const pickedIcon = CATEGORY_ICONS.find((option) => option === icon);
   const [name, setName] = useState(existing?.name ?? '');
   const [amountText, setAmountText] = useState(existing ? senToInput(existing.amount) : '');
   const [billDayText, setBillDayText] = useState(existing?.billDayOfMonth?.toString() ?? '');
@@ -483,6 +487,11 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         {nameField}
         {divider}
         {categoryBlock}
+        {divider}
+        <SelectRow grouped label={t('commitments.icon')}
+          value={pickedIcon ? t('categories.iconOption', { name: pickedIcon.replace(/-outline$/, '').replace(/-/g, ' ') }) : t('commitments.iconAutomatic')}
+          leading={pickedIcon ? <Ionicons name={pickedIcon} size={18} color={c.accent} /> : null}
+          open={iconPicker} onPress={() => setIconPicker(true)} />
         {!isLoan ? (
           <>
             {divider}
@@ -557,7 +566,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
               ? (await addCategory({ name: defaultCategory.name, icon: defaultCategory.icon })).id
               : categoryId;
             return onSave({
-              name: name.trim(), amount: amount ?? 0, ...schedule, billDayOfMonth: billDay, billLeadDays, kind, active,
+              name: name.trim(), amount: amount ?? 0, ...schedule, billDayOfMonth: billDay, billLeadDays, kind, active, icon,
               categoryId: savedCategoryId, paymentMethodId: methodId, reliefId, autoRecord: auto && !isVariable, variable: isVariable,
               startDate: existing?.startDate ?? trackingStart,
               ...loanFields(),
@@ -659,6 +668,10 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
           </View>
         )}
       </Sheet>
+      <IconPicker visible={visible && iconPicker} selected={pickedIcon}
+        onPick={(value) => { setIcon(value); setIconPicker(false); }}
+        onAutomatic={() => { setIcon(null); setIconPicker(false); }}
+        onClose={() => setIconPicker(false)} />
       <Sheet visible={visible && picker !== null} title={picker ? pickerTitles[picker] : ''}
         onClose={() => setPicker(null)}>
         {pickerOptions}
