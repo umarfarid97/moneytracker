@@ -202,6 +202,7 @@ export default function Commitments() {
     const billDate = payableDate === null || item.frequency === 'daily' ? null : billDateForDueDate(item, payableDate);
     const badgeColor = overdue ? c.negative : c.warning;
     const urgent = overdue || dueToday || dueSoon;
+    const emphasized = urgent || paid || status.state === 'upcoming';
     const dateDetail = overdue || dueSoon ? t('commitments.dueOn', { date: dayMonth(status.dueDate) }) : null;
     return (
       <PressableScale
@@ -234,13 +235,20 @@ export default function Commitments() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
             <View style={urgent ? { backgroundColor: `${badgeColor}${dueSoon ? '14' : '2B'}`, borderRadius: radius.pill, paddingHorizontal: 7 } : { flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {paid ? <Ionicons name="checkmark-circle" size={14} color={c.positive} accessible={false} /> : null}
-              <AppText variant={urgent || paid ? 'smallStrong' : 'small'} tone={urgent || paid ? 'text' : 'muted'}>
+              <AppText variant={emphasized ? 'smallStrong' : 'small'} tone={emphasized ? 'text' : 'muted'}>
                 {label}
               </AppText>
             </View>
             {dateDetail !== null ? <AppText variant="small" tone="muted">{dateDetail}</AppText> : null}
+            {billDate !== null ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                <AppText variant="small" tone="muted" accessible={false} aria-hidden>·</AppText>
+                <AppText variant="small" tone="muted" style={{ flexShrink: 1 }}>
+                  {t(status.state === 'paid' ? 'addflow.nextBillDate' : 'addflow.billDate', { date: dayMonth(billDate) })}
+                </AppText>
+              </View>
+            ) : null}
           </View>
-          {billDate !== null ? <AppText variant="small" tone="muted">{t(status.state === 'paid' ? 'addflow.nextBillDate' : 'addflow.billDate', { date: dayMonth(billDate) })}</AppText> : null}
           {item.startsOn !== null && item.startsOn > today ? (
             <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
           ) : null}

@@ -322,7 +322,7 @@ describe('Bills: sheet fields', () => {
     expect(screen.getByText('This payment will count in October 2026 Spending and mark the bill due in November 2026 as paid.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.getByText('Nov paid')).toBeTruthy());
-    expect(screen.getByText('Next bill date 24 Nov')).toBeTruthy();
+    expect(screen.getByText('Next bill 24 Nov')).toBeTruthy();
     expect(screen.queryByText(/^Next due /)).toBeNull();
   });
 
