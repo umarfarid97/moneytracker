@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
-import { billCycleKey } from '@/domain/bills';
+import { billCycleKey, billDateForDueDate } from '@/domain/bills';
 import { nextScheduledDue, previousScheduledDue, shiftDue } from '@/domain/commitments';
 import { addDays, longDate, monthKey, shiftMonth } from '@/domain/dates';
 import { formatRM } from '@/domain/money';
@@ -135,10 +135,20 @@ export function BillPaymentHistory({ bill, expenses, today, paidOff, expectedAmo
 
   const currentCard = ([due, payment]: [string, Expense | null], index: number) => {
     const canRecord = !payment && bill.active && !paidOff;
+    const billDate = billDateForDueDate(bill, due);
     return (
       <View key={due} style={{ gap: 8, padding: 14, borderRadius: radius.control, backgroundColor: c.accentSoft }}>
         {index === 0 ? <AppText variant="bodyStrong">{t('bill.historyCurrent')}</AppText> : null}
-        <AppText variant="small" tone="muted">{t('commitments.dueOn', { date: longDate(due) })}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 8 }}>
+          <View style={{ gap: 2 }}>
+            <AppText variant="small" tone="muted">{t('addflow.billDay')}</AppText>
+            <AppText variant="smallStrong">{billDate ? longDate(billDate) : t('bill.dateNotSet')}</AppText>
+          </View>
+          <View style={{ gap: 2 }}>
+            <AppText variant="small" tone="muted">{t('commitments.day')}</AppText>
+            <AppText variant="smallStrong">{longDate(due)}</AppText>
+          </View>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <AppText variant="kpi">{!payment && bill.variable ? '~' : ''}{formatRM(payment?.amount ?? expectedAmount)}</AppText>
           {!payment && due <= today ? (
