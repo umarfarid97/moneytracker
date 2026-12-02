@@ -1,6 +1,7 @@
 import { NO_LOAN } from '@/domain/loanTracker';
 import { pendingBills } from '@/domain/pendingBills';
 import { balanceLeft } from '@/domain/balance';
+import { periodEnd, periodKey, periodStart } from '@/domain/budgetPeriod';
 import type { Commitment, Expense } from '@/domain/types';
 
 const bill = (over: Partial<Commitment> = {}): Commitment => ({
@@ -8,16 +9,26 @@ const bill = (over: Partial<Commitment> = {}): Commitment => ({
   categoryId: null, paymentMethodId: null, reliefId: null, autoRecord: false, startDate: '2026-10-01', lastAutoDue: null, variable: false, ...NO_LOAN, startsOn: null, endsOn: null,
   ...over,
 });
-const pending = (list: Commitment[], expenses: Expense[] = [], today = '2026-10-24', startDay = 1) =>
-  pendingBills({ commitments: list, expenses, today, startDay });
+const pending = (list: Commitment[], expenses: Expense[] = [], today = '2026-10-24', startDay = 1) => {
+  const period = periodKey(today, startDay);
+  return pendingBills({ commitments: list, expenses, today, from: periodStart(period, startDay), through: periodEnd(period, startDay) });
+};
 
-test('offers a bill from the issue date through late payment', () => {
+test('lists the due cycle before its bill date and after its due date', () => {
   const commitment = bill({ dayOfMonth: 29, billDayOfMonth: 24 });
-  const on = (today: string) => pendingBills({ commitments: [commitment], expenses: [], today, startDay: 1 });
-  expect(on('2026-10-23')).toHaveLength(0);
+  const on = (today: string) => pending([commitment], [], today);
+  expect(on('2026-10-23')).toHaveLength(1);
   expect(on('2026-10-24')).toHaveLength(1);
   expect(on('2026-10-29')).toHaveLength(1);
   expect(on('2026-10-30')[0]).toMatchObject({ overdue: true, dueDate: '2026-10-29' });
+});
+
+test('lists each unpaid weekly occurrence and excludes the paid date', () => {
+  const commitment = bill({ frequency: 'weekly', dayOfMonth: 4 });
+  const paid = [{ commitmentId: 1, dueDate: '2026-10-08' } as Expense];
+  expect(pending([commitment], paid).map((row) => row.dueDate)).toEqual([
+    '2026-10-01', '2026-10-15', '2026-10-22', '2026-10-29',
+  ]);
 });
 
 describe('pendingBills', () => {

@@ -4,8 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 import { LATEST_TAX_YEAR } from '@/data/tax';
-import { dayLabel, dayMonth, monthKey, shortDate, monthLabel, shiftMonth } from '@/domain/dates';
-import { periodEnd, periodKey, periodLabel } from '@/domain/budgetPeriod';
+import { addDays, dayLabel, dayMonth, longDate, monthKey, monthLabel, shiftMonth } from '@/domain/dates';
+import { periodEnd, periodKey, periodLabel, periodStart } from '@/domain/budgetPeriod';
 import { billEstimate, lastPaidFor } from '@/domain/bills';
 import { loanBalance, nextPayment } from '@/domain/loanTracker';
 import { formatRM } from '@/domain/money';
@@ -56,45 +56,32 @@ const namedMonth = (key: string, startDay: number) => (startDay === 1 ? key : mo
 const rangeLabel = (key: string, startDay: number) =>
   startDay === 1 ? `${dayMonth(`${key}-01`)} - ${dayMonth(periodEnd(key, 1))}` : periodLabel(key, startDay);
 
-/** A bill that is due but not paid yet: muted, with a quick Mark paid. It is not spending until it is paid. */
-const PendingRow = memo(function PendingRow({ bill, amount, onPay }: { bill: PendingBill; amount: number; onPay: (b: PendingBill) => void }) {
+/** A scheduled payment displayed alongside real spending on its due date. */
+const PendingRow = memo(function PendingRow({ bill, amount, today, onPay }: { bill: PendingBill; amount: number; today: string; onPay: (b: PendingBill) => void }) {
   const { c } = useTheme();
-  const { commitment: item } = bill;
+  const { commitment: item, dueDate, overdue } = bill;
   const brand = brandForBill(item.name, item.kind, item.loanType);
+  const dueToday = dueDate === today;
+  const accent = overdue ? c.negative : dueToday ? c.warning : c.muted;
+  const status = t(overdue ? 'spending.pendingLate' : dueToday ? 'commitments.dueToday' : 'spending.pendingUpcoming');
   return (
-    <View
-      testID="pending-row"
+    <Pressable testID="pending-row" accessibilityRole="button"
+      accessibilityLabel={t('spending.recordCycle', { name: item.name, date: longDate(dueDate), status })}
+      onPress={() => onPay(bill)}
       style={{
-        backgroundColor: c.surface, borderRadius: radius.control + 2, paddingHorizontal: 14, paddingVertical: 12, minHeight: 68,
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, opacity: 0.75,
-        borderWidth: 1, borderStyle: 'dashed', borderColor: c.border,
+        backgroundColor: c.surface, borderRadius: radius.control + 2, paddingHorizontal: 12, paddingVertical: 8, minHeight: 58,
+        flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1,
+        borderStyle: overdue || dueToday ? 'solid' : 'dashed', borderColor: overdue || dueToday ? accent : c.control,
       }}
     >
-      {brand ? <BrandBadge {...brand} size={42} testID={`brand-${brand.id}`} /> : <IconBadge icon="time-outline" color={c.muted} size={42} />}
-      <View style={{ flex: 1, gap: 4 }}>
+      {brand ? <BrandBadge {...brand} size={34} testID={`brand-${brand.id}`} /> : <IconBadge icon="time-outline" color={accent} size={34} />}
+      <View style={{ flex: 1, gap: 3 }}>
         <AppText testID="pending-name" variant="bodyStrong" numberOfLines={1}>{item.name}</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-          <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <AppText variant="small" color={c.accentInk}>{t('spending.pendingBadge')}</AppText>
-          </View>
-          <AppText variant="small" tone={bill.overdue ? 'negative' : 'muted'}>
-            {t(bill.overdue ? 'spending.pendingOverdue' : 'spending.pendingDue', { date: shortDate(bill.dueDate) })}
-          </AppText>
-        </View>
+        <AppText variant="smallStrong" color={accent}>{status}</AppText>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        <AppText variant="bodyStrong" tone="muted">{`${item.variable ? '~' : ''}${formatRM(amount)}`}</AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('commitments.markPaid')} ${item.name}`}
-          hitSlop={8}
-          onPress={() => onPay(bill)}
-          style={{ backgroundColor: c.accentSoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 }}
-        >
-          <AppText variant="smallStrong" color={c.accentInk}>{t('commitments.markPaid')}</AppText>
-        </Pressable>
-      </View>
-    </View>
+      <AppText variant="bodyStrong" tone="muted">{item.variable ? '~' : ''}{formatRM(amount)}</AppText>
+      <Ionicons name="chevron-forward" size={18} color={accent} accessible={false} />
+    </Pressable>
   );
 });
 
@@ -196,28 +183,39 @@ export default function Spending() {
     () => filterExpenses(inMonth, filters, { categories, methods, reliefs: RELIEFS }),
     [inMonth, filters, categories, methods],
   );
+  const lastPayableDay = addDays(`${shiftMonth(monthKey(today), 2)}-01`, -1);
+  const lastPeriod = showPending ? periodKey(lastPayableDay, startDay) : thisMonth;
   const pending = useMemo(() => {
-    // Only for the current month, and only when no filter narrows the list beyond search text.
-    if (!showPending || month !== thisMonth || filterCount > 0) return [];
+    if (!showPending || filters.taggedOnly || filters.missingReceipt) return [];
     const text = filters.text.trim().toLowerCase();
-    return pendingBills({ commitments, expenses, today, startDay: profile.budgetStartDay })
-      .filter((p) => text === '' || p.commitment.name.toLowerCase().includes(text));
-  }, [showPending, month, thisMonth, filterCount, filters.text, commitments, expenses, today, profile.budgetStartDay]);
-  const items = useMemo<Item[]>(
-    () => [
-      ...(pending.length > 0
-        ? [
-            { type: 'header' as const, key: 'h-pending', label: t('spending.pending'), total: -1 },
-            ...pending.map((bill) => ({ type: 'pending' as const, key: `p-${bill.commitment.id}`, bill })),
-          ]
-        : []),
-      ...groupByDay(visible).flatMap((g) => [
-        { type: 'header' as const, key: `h-${g.date}`, label: dayLabel(g.date, today), total: g.total },
-        ...g.items.map((expense) => ({ type: 'row' as const, key: `e-${expense.id}`, expense })),
-      ]),
-    ],
-    [visible, today, pending],
-  );
+    const from = periodStart(month, startDay);
+    const end = periodEnd(month, startDay);
+    const fallbackCategory = categories.find((cat) => cat.name === 'Bil')?.id
+      ?? categories.find((cat) => cat.name === 'Lain-lain')?.id ?? categories[0]?.id ?? 1;
+    return pendingBills({ commitments, expenses, today, from, through: end < lastPayableDay ? end : lastPayableDay })
+      .filter(({ commitment }) =>
+        (filters.categoryId === null || (commitment.categoryId ?? fallbackCategory) === filters.categoryId)
+        && (filters.paymentMethodId === null || commitment.paymentMethodId === filters.paymentMethodId)
+        && (text === '' || commitment.name.toLowerCase().includes(text)));
+  }, [showPending, month, startDay, lastPayableDay, filters, commitments, expenses, today, categories]);
+  const items = useMemo<Item[]>(() => {
+    const actual = new Map(groupByDay(visible).map((group) => [group.date, group]));
+    const scheduled = new Map<string, PendingBill[]>();
+    for (const bill of pending) {
+      const day = scheduled.get(bill.dueDate) ?? [];
+      day.push(bill);
+      scheduled.set(bill.dueDate, day);
+    }
+    const dates = [...new Set([...actual.keys(), ...scheduled.keys()])].sort((a, b) => b.localeCompare(a));
+    return dates.flatMap((date): Item[] => {
+      const group = actual.get(date);
+      return [
+        { type: 'header', key: 'h-' + date, label: dayLabel(date, today), total: group?.total ?? -1 },
+        ...(group?.items ?? []).map((expense): Item => ({ type: 'row', key: 'e-' + expense.id, expense })),
+        ...(scheduled.get(date) ?? []).map((bill): Item => ({ type: 'pending', key: `p-${bill.commitment.id}-${bill.dueDate}`, bill })),
+      ];
+    });
+  }, [visible, today, pending]);
   const categoryById = useMemo(() => new Map(categories.map((cat) => [cat.id, cat])), [categories]);
   const filterCategory = filters.categoryId !== null ? categoryById.get(filters.categoryId) : undefined;
   const methodById = useMemo(() => new Map(methods.map((m) => [m.id, m])), [methods]);
@@ -258,6 +256,7 @@ export default function Spending() {
         <PendingRow
           bill={item.bill}
           amount={billEstimateFor(item.bill.commitment)}
+          today={today}
           onPay={(b) => setPay((p) => ({ bill: b, nonce: p.nonce + 1 }))}
         />
       ) : (
@@ -269,7 +268,7 @@ export default function Spending() {
           onDelete={del}
         />
       ),
-    [categoryById, methodById, open, del, billEstimateFor],
+    [categoryById, methodById, open, del, billEstimateFor, today],
   );
 
   return (
@@ -300,10 +299,10 @@ export default function Spending() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('spending.nextMonth')}
-              accessibilityState={{ disabled: month >= thisMonth }}
-              disabled={month >= thisMonth}
-              onPress={() => setMonth((m) => shiftMonth(m, 1))}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= thisMonth ? 0.3 : 1 }}
+              accessibilityState={{ disabled: month >= lastPeriod }}
+              disabled={month >= lastPeriod}
+              onPress={() => setMonth((m) => m < lastPeriod ? shiftMonth(m, 1) : m)}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= lastPeriod ? 0.3 : 1 }}
             >
               <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
             </Pressable>

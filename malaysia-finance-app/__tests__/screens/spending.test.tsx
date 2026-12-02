@@ -21,10 +21,10 @@ describe('Spending: pending bills', () => {
     await addBill(db, 'Internet', 30);
     await renderWithData(db, <Spending />);
     await waitFor(() => expect(screen.getByText('Internet')).toBeTruthy());
-    expect(screen.getByText('Pending bills')).toBeTruthy();
-    expect(screen.getByText('Pending')).toBeTruthy();
-    expect(screen.getByText(/^Due (\w{3} )?30 Oct$/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Mark paid Internet' }));
+    expect(screen.getByText('Upcoming')).toBeTruthy();
+    expect(screen.getByText(/30 Oct$/)).toBeTruthy();
+    expect(screen.getAllByText('RM 30.00')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Record payment for Internet, due 30 Oct 2026, Upcoming' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm paid' }));
     await waitFor(() => expect(screen.queryByTestId('pending-row')).toBeNull());
     expect(screen.queryByTestId('pending-row')).toBeNull();
@@ -34,12 +34,27 @@ describe('Spending: pending bills', () => {
     expect(rows).toEqual([{ date: '2026-10-24', due_date: '2026-10-30' }]);
   });
 
-  test('bills due in a later period are not shown', async () => {
+  test('next month shows its own unpaid cycles when the toggle is on', async () => {
     const db = await freshDb();
     await addBill(db, 'Gym', 25, 5000, '2026-11-25');
     await renderWithData(db, <Spending />);
     await waitFor(() => expect(screen.getByText('October 2026')).toBeTruthy());
     expect(screen.queryByText('Gym')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Next month'));
+    expect(screen.getByText('November 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Record payment for Gym, due 25 Nov 2026, Upcoming' })).toBeEnabled();
+    expect(screen.getByLabelText('Next month')).toBeDisabled();
+  });
+
+  test('an overdue cycle stays on its original date in a previous month', async () => {
+    const db = await freshDb();
+    await addBill(db, 'Internet', 20);
+    await db.run("UPDATE commitments SET start_date = '2026-09-01'");
+    await renderWithData(db, <Spending />);
+    await screen.findByRole('button', { name: 'Record payment for Internet, due 20 Oct 2026, Overdue' });
+    await fireEvent.press(screen.getByLabelText('Previous month'));
+    expect(screen.getByRole('button', { name: 'Record payment for Internet, due 20 Sep 2026, Overdue' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Internet, due 20 Oct/ })).toBeNull();
   });
 
   test('the Bills switch hides pending bills and the Filters toggle reflects it', async () => {
