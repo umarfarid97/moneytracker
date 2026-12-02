@@ -2,11 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
-  applyBillChange, billCycleKey, billDateForDueDate, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
+  applyBillChange, billCycleKey, billEstimate, billStatus, lastPaidFor, paidDueDatesFor, type BillState, type BillStatus,
 } from '@/domain/bills';
 import { brandForBill } from '@/domain/brandLookup';
-import { nextScheduledDue } from '@/domain/commitments';
-import { addDays, dayMonth, longDate, monthLabel } from '@/domain/dates';
+import { dayMonth, monthLabel } from '@/domain/dates';
 import {
   activeMonthly, instalmentNumber, loanBalance, loanProgress, nextPayment, totalOwed, type LoanProgress,
 } from '@/domain/loanTracker';
@@ -73,17 +72,16 @@ function statusLabel(s: BillStatus, paidDate: string | null, frequency: Commitme
     case 'due':
       return t('commitments.dueToday');
     case 'overdue':
-      return s.days === 1 ? t('commitments.overdue1') : t('commitments.overdue', { days: s.days });
+      return t('bill.overdueSince', { date: dayMonth(s.dueDate) });
     case 'paused':
       return t('commitments.paused');
     case 'ended':
       return t('commitments.ended');
     case 'paid':
-      if (frequency && frequency !== 'monthly') return t('addflow.paidOccurrence', { date: dayMonth(paidDate ?? s.dueDate) });
+      if (frequency && frequency !== 'monthly') return t('bill.historyPaid');
       return t('commitments.paidMonth', { month: shortMonthName(Number((paidDate ?? s.dueDate).slice(5, 7))) });
     case 'upcoming':
-      if (s.days > DUE_SOON_DAYS) return t('commitments.dueOn', { date: dayMonth(s.dueDate) });
-      return s.days === 1 ? t('commitments.dueTomorrow') : t('commitments.dueIn', { days: s.days });
+      return s.days === 1 ? t('commitments.dueTomorrow') : t('commitments.dueOn', { date: dayMonth(s.dueDate) });
   }
 }
 
@@ -114,14 +112,8 @@ export default function Commitments() {
       const loan = loanProgress(item, expenses, base.dueDate);
       // A loan with nothing left to pay stops being due; it sits at the bottom as paid off.
       const status: BillStatus = loan?.paidOff && item.active ? { ...base, state: 'paused' } : base;
-      const canRecord = status.state !== 'paused' && status.state !== 'ended';
-      let payableDate = canRecord ? status.dueDate : null;
-      const paid = new Set(paidDates.map((due) => billCycleKey(item, due)));
-      while (payableDate !== null && paid.has(billCycleKey(item, payableDate))) {
-        payableDate = nextScheduledDue(item, addDays(payableDate, 1));
-      }
       const paidDate = paidDates.filter((date) => billCycleKey(item, date) <= billCycleKey(item, status.dueDate)).sort().at(-1) ?? null;
-      return { item, status, loan, payableDate, paidDate };
+      return { item, status, loan, paidDate };
     });
     return withStatus.sort((a, b) => {
       const byState = RANK[a.status.state] - RANK[b.status.state];
@@ -192,20 +184,20 @@ export default function Commitments() {
     setHistoryError(false);
   };
 
-  const renderRow = ({ item, status, loan, payableDate, paidDate }: (typeof rows)[number]): ReactNode => {
-    const label = loan?.paidOff ? t('loans.paidOff') : statusLabel(status, paidDate, item.frequency);
+  const renderRow = ({ item, status, loan, paidDate }: (typeof rows)[number]): ReactNode => {
+    const { startsOn } = item;
+    const startsLater = status.state === 'upcoming' && startsOn !== null && startsOn > today;
+    const label = loan?.paidOff ? t('loans.paidOff') : startsLater
+      ? t('bill.starts', { date: dayMonth(startsOn) })
+      : statusLabel(status, paidDate, item.frequency);
     const lastPaid = item.variable ? lastPaidFor(item.id, expenses) : null;
     const overdue = status.state === 'overdue';
     const dueToday = status.state === 'due';
     const dueSoon = status.state === 'upcoming' && status.days <= DUE_SOON_DAYS;
     const paid = status.state === 'paid' || loan?.paidOff;
-    const billDate = payableDate === null || item.frequency === 'daily' ? null : billDateForDueDate(item, payableDate);
     const badgeColor = overdue ? c.negative : c.warning;
-    const urgent = overdue || dueToday || dueSoon;
+    const urgent = overdue || dueToday || (dueSoon && !startsLater);
     const emphasized = urgent || paid || status.state === 'upcoming';
-    const dateDetail = overdue || (dueSoon && status.days > 1)
-      ? t('commitments.dueOn', { date: dayMonth(status.dueDate) })
-      : null;
     return (
       <PressableScale
         accessibilityRole="button"
@@ -241,22 +233,7 @@ export default function Commitments() {
                 {label}
               </AppText>
             </View>
-            {dateDetail !== null ? <AppText variant="small" tone="muted">{dateDetail}</AppText> : null}
-            {billDate !== null ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                <AppText variant="small" tone="muted" accessible={false} aria-hidden>·</AppText>
-                <AppText variant="small" tone="muted" style={{ flexShrink: 1 }}>
-                  {t(status.state === 'paid' ? 'addflow.nextBillDate' : 'addflow.billDate', { date: dayMonth(billDate) })}
-                </AppText>
-              </View>
-            ) : null}
           </View>
-          {item.startsOn !== null && item.startsOn > today ? (
-            <AppText variant="small" tone="muted">{t('bill.starts', { date: longDate(item.startsOn) })}</AppText>
-          ) : null}
-          {item.endsOn !== null ? (
-            <AppText variant="small" tone="muted">{t('bill.ends', { date: longDate(item.endsOn) })}</AppText>
-          ) : null}
           {item.kind === 'loan' && instalmentNumber(item, today) !== null ? (
             <AppText testID="loan-instalment" variant="small" tone="muted">{t('loans.instalmentNo', { n: instalmentNumber(item, today)! })}</AppText>
           ) : null}

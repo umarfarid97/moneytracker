@@ -103,7 +103,7 @@ describe('Commitments screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Due date'), '12');
     await fireEvent.press(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(screen.getByText('Netflix')).toBeTruthy());
-    expect(screen.getByText('Due 12 Oct')).toBeTruthy();
+    expect(screen.getByText('Overdue since 12 Oct')).toBeTruthy();
     await fireEvent.press(screen.getByText('Netflix'));
     expect(screen.getAllByRole('button', { name: /^Record payment for/ })[0]).toBeEnabled();
     const row = await db.get<{ name: string; amount: number; day_of_month: number; kind: string }>(
