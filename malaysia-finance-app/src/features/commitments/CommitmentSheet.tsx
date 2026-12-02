@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Platform, TextInput, View, type TextStyle } from 'react-native';
 import { resolveTaxData } from '@/data/tax';
 import { BILLERS } from '@/domain/billers';
-import { FREQUENCIES, isoWeekday, previousScheduledDue } from '@/domain/commitments';
+import { isoWeekday, previousScheduledDue } from '@/domain/commitments';
 import { SUBSCRIPTIONS } from '@/domain/subscriptions';
 import { BNPL_PROVIDERS, instalmentNumber, LOAN_TYPES, startFromCycle } from '@/domain/loanTracker';
 import { daysInMonth, isValidDate, monthKey } from '@/domain/dates';
@@ -448,7 +448,7 @@ export function CommitmentSheet({ visible, existing, currentBalance = null, onCl
         ? monthly ? 'commitments.type.variableHint' : 'addflow.variableHint'
         : monthly ? 'commitments.type.fixedHint' : 'addflow.fixedHint'),
       selected: variable === value, select: () => setVariable(value),
-    })) : picker === 'frequency' ? FREQUENCIES.map((value) => ({
+    })) : picker === 'frequency' ? (['monthly', 'yearly'] as const).map((value) => ({
       key: value, label: t(`addflow.frequency.${value}`), selected: frequency === value, select: () => setFrequency(value),
     })) : picker === 'weekday' ? Array.from({ length: 7 }, (_, index) => ({
       key: index, label: weekdayName((index + 1) % 7), selected: weekday === index + 1, select: () => setWeekday(index + 1),

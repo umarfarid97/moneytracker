@@ -26,7 +26,6 @@ export function daysUntil(due: string, today: string): number {
 export type Recurrence = Pick<Commitment, 'frequency' | 'dayOfMonth' | 'dueMonth'>;
 type WindowedRecurrence = Recurrence & Pick<Commitment, 'startsOn' | 'endsOn'>;
 
-export const FREQUENCIES = ['monthly', 'weekly', 'yearly', 'daily'] as const;
 const OCCURRENCES_PER_YEAR: Record<CommitmentFrequency, number> = { daily: 365.25, weekly: 365.25 / 7, monthly: 12, yearly: 1 };
 export const occurrencesPerYear = (c: Pick<Commitment, 'frequency'>) => OCCURRENCES_PER_YEAR[c.frequency ?? 'monthly'];
 export const monthlyEquivalent = (c: Pick<Commitment, 'frequency'>, amount: Sen) => Math.round(amount * occurrencesPerYear(c) / 12);
